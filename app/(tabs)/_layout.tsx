@@ -1,33 +1,51 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Tabs } from "expo-router";
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        headerStyle: {
+          backgroundColor: "#ffc107",
+        },
+        headerTitleStyle: {
+          color: "#171717",
+          fontWeight: "900",
+        },
+        headerShadowVisible: false,
+        tabBarActiveTintColor: "#ff4a18",
+        tabBarInactiveTintColor: "#4f4633",
+        tabBarStyle: {
+          borderTopColor: "#171717",
+          borderTopWidth: 4,
+          height: 68,
+          paddingTop: 6,
+          backgroundColor: "#fff8f6",
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: "900",
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: "Carrera",
+          tabBarLabel: "Carrera",
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="profile"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: "Coco",
+          tabBarLabel: "Coco",
+        }}
+      />
+      <Tabs.Screen
+        name="login"
+        options={{
+          title: "Cuenta",
+          tabBarLabel: "Cuenta",
         }}
       />
     </Tabs>
