@@ -1,6 +1,11 @@
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,37 +15,56 @@ import {
   TextInput,
   View,
 } from "react-native";
+//auth
+import { useAuth } from "@/src/context/auth-context";
+//
+import { GOOGLE_CLIENT_ID, api } from "@/src/lib/api";
+//google登录设置
+GoogleSignin.configure({
+  webClientId: GOOGLE_CLIENT_ID,
+});
 
-import { API_BASE_URL, GOOGLE_CLIENT_ID } from "@/src/lib/api";
-
+const { signIn } = useAuth();
 export function LoginScreen() {
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = () => {
+  //登录注册提交
+  const handleSubmit = async() => {
     if (!email.trim() || !password.trim()) {
       setMessage("Completa correo y contrasena.");
       return;
     }
 
     setMessage("");
-    Alert.alert(
-      isLoginMode ? "Sesion preparada" : "Registro preparado",
-      API_BASE_URL
-        ? "El formulario ya esta listo para conectar con tu API."
-        : "Configura EXPO_PUBLIC_API_URL para conectar el backend.",
-    );
+    const res = api.post(isLoginMode ? "/login" : "/register", { email, password })
+    await signIn({
+      accessToken: res.data.accessToken,
+      refreshToken: res.data.refreshToken,
+      user: res.data.user,
+    });
   };
 
-  const handleGooglePress = () => {
-    Alert.alert(
-      "Google",
-      GOOGLE_CLIENT_ID
-        ? "El cliente Google esta configurado. Falta conectar el flujo nativo."
-        : "Configura EXPO_PUBLIC_GOOGLE_CLIENT_ID para activar Google.",
-    );
+  //google登录
+  const handleGooglePress = async () => {
+    //返回结果
+    const googleResponse = await GoogleSignin.signIn();
+    //判断是否成功
+    if(!isSuccessResponse(googleResponse)){
+      return;
+    }
+    //获取idToken
+    const idToken = googleResponse.data.idToken;
+    //发送请求到后端
+    const res = await api.post("/google/auth", { idToken });
+    //userContext
+    await signIn({
+      accessToken: res.data.accessToken,
+      refreshToken: res.data.refreshToken,
+      user: res.data.user,
+    });
   };
 
   return (
