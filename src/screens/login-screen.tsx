@@ -1,8 +1,6 @@
 import {
   GoogleSignin,
-  isErrorWithCode,
   isSuccessResponse,
-  statusCodes,
 } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
 import {
@@ -24,22 +22,22 @@ GoogleSignin.configure({
   webClientId: GOOGLE_CLIENT_ID,
 });
 
-const { signIn } = useAuth();
 export function LoginScreen() {
+  const { signIn } = useAuth();
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
 
   //登录注册提交
-  const handleSubmit = async() => {
+  const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
       setMessage("Completa correo y contrasena.");
       return;
     }
 
     setMessage("");
-    const res = api.post(isLoginMode ? "/login" : "/register", { email, password })
+    const res = await api.post(isLoginMode ? "/login" : "/register", { email, password });
     await signIn({
       accessToken: res.data.accessToken,
       refreshToken: res.data.refreshToken,
@@ -203,7 +201,7 @@ const styles = StyleSheet.create({
     color: "#ff4a18",
     fontSize: 46,
     fontWeight: "900",
-    lineHeight: 45,
+    lineHeight: 50,
   },
   form: {
     gap: 13,
@@ -251,12 +249,12 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   googleButton: {
-    minHeight: 58,
+    minHeight: 62,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
     borderColor: "#171717",
-    borderRadius: 8,
+    borderRadius: 999,
     paddingHorizontal: 12,
     backgroundColor: "#ffffff",
     boxShadow: "4px 4px 0 #171717",

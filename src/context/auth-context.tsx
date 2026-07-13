@@ -16,7 +16,7 @@ type AuthContextValue = {
   setUser: (user: User | null) => void;
   signIn: (data: {
     accessToken: string;
-    refreshToken?: string;
+    refreshToken: string;
     user: User;
   }) => Promise<void>;
   signOut: () => Promise<void>;
@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const restoreUser = async () => {
       try {
-        const accessToken = await authStorage.getAccessToken();
+        const accessToken = await authStorage.getTokens();
 
         if (!accessToken) {
           setUser(null);
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshToken,
     user,
   }) => {
-    await authStorage.setTokens(accessToken, refreshToken);
+    await authStorage.setTokens(accessToken,refreshToken);
     setApiAccessToken(accessToken);
     setUser(user);
   };
