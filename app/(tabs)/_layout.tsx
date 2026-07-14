@@ -32,8 +32,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Carrera",
-          tabBarLabel: "Carrera",
+          headerShown: false,
+          title: "Paseo",
+          tabBarLabel: "Paseo",
           tabBarIcon: ({ color, size }) => (
             <FlagTriangleRight size={size} color={color} />
           ),
