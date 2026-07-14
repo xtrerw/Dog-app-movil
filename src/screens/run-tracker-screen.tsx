@@ -1,7 +1,17 @@
+import {
+  Camera,
+  GeoJSONSource,
+  Images,
+  Layer,
+  Map as MapLibreMap,
+  type CameraRef,
+  type ViewStateChangeEvent,
+} from "@maplibre/maplibre-react-native";
+import type { Feature, LineString, Point } from "geojson";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -9,10 +19,11 @@ import {
   StyleSheet,
   Text,
   View,
+  type NativeSyntheticEvent,
 } from "react-native";
-import MapView, { Marker, Polyline, UrlTile, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
 import {
   formatTime,
   getNextRunPointState,
@@ -30,6 +41,13 @@ type RunState = {
   endedAt: number | null;
 };
 
+type Coordinate = Pick<RoutePoint, "latitude" | "longitude">;
+type LngLat = [number, number];
+type CameraState = {
+  center: LngLat;
+  zoom: number;
+};
+
 const createRunState = (): RunState => ({
   routePoints: [],
   distanceKm: 0,
@@ -40,9 +58,45 @@ const createRunState = (): RunState => ({
   endedAt: null,
 });
 
-const DEFAULT_MAP_DELTA = 0.01;
-const MIN_MAP_DELTA = 0.002;
-const MAX_MAP_DELTA = 0.08;
+const DEFAULT_MAP_ZOOM = 16;
+const MIN_MAP_ZOOM = 11;
+const MAX_MAP_ZOOM = 19.5;
+
+const toLngLat = (point: Coordinate): LngLat => [
+  point.longitude,
+  point.latitude,
+];
+
+const getCameraState = (
+  point: Coordinate,
+  zoom = DEFAULT_MAP_ZOOM,
+): CameraState => ({
+  center: toLngLat(point),
+  zoom,
+});
+
+const clampMapZoom = (zoom: number) =>
+  Math.min(MAX_MAP_ZOOM, Math.max(MIN_MAP_ZOOM, zoom));
+
+const createPointFeature = (point: Coordinate): Feature<Point> => ({
+  type: "Feature",
+  properties: {},
+  geometry: {
+    type: "Point",
+    coordinates: toLngLat(point),
+  },
+});
+
+const createLineFeature = (
+  coordinates: Coordinate[],
+): Feature<LineString> => ({
+  type: "Feature",
+  properties: {},
+  geometry: {
+    type: "LineString",
+    coordinates: coordinates.map(toLngLat),
+  },
+});
 
 const toRoutePoint = (position: Location.LocationObject): RoutePoint => {
   const { coords, timestamp } = position;
@@ -60,19 +114,6 @@ const toRoutePoint = (position: Location.LocationObject): RoutePoint => {
   };
 };
 
-const getRegion = (
-  point: { latitude: number; longitude: number },
-  deltas?: Pick<Region, "latitudeDelta" | "longitudeDelta">,
-): Region => ({
-  latitude: point.latitude,
-  longitude: point.longitude,
-  latitudeDelta: deltas?.latitudeDelta ?? DEFAULT_MAP_DELTA,
-  longitudeDelta: deltas?.longitudeDelta ?? DEFAULT_MAP_DELTA,
-});
-
-const clampMapDelta = (delta: number) =>
-  Math.min(MAX_MAP_DELTA, Math.max(MIN_MAP_DELTA, delta));
-
 const formatPace = (secondsPerKm: number) => {
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
     return "--";
@@ -85,16 +126,17 @@ const formatPace = (secondsPerKm: number) => {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 };
 
-const MAP_TILE_URL = process.env.EXPO_PUBLIC_MAP_TILE_URL?.trim();
-const MAP_ATTRIBUTION = process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim();
+const MAP_ATTRIBUTION =
+  process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim() ||
+  "OpenFreeMap / OpenStreetMap contributors";
 const START_MARKER_IMAGE = require("../../assets/images/inicio.webp");
 const DOG_MARKER_IMAGE = require("../../assets/images/dog-marker-badge.webp");
 const FINISH_MARKER_IMAGE = require("../../assets/images/termina.webp");
 
 export function RunTrackerScreen() {
   const insets = useSafeAreaInsets();
-  const mapRef = useRef<MapView | null>(null);
-  const visibleRegionRef = useRef<Region>(getRegion(MAP_CENTER));
+  const cameraRef = useRef<CameraRef | null>(null);
+  const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
   const locationSubscriptionRef = useRef<Location.LocationSubscription | null>(
     null,
   );
@@ -266,6 +308,29 @@ export function RunTrackerScreen() {
     run.distanceKm > 0 ? run.elapsedSeconds / run.distanceKm : 0,
   );
 
+  const routeLine = useMemo(
+    () =>
+      routeCoordinates.length > 1
+        ? createLineFeature(routeCoordinates)
+        : null,
+    [routeCoordinates],
+  );
+  const startMarker = useMemo(
+    () => (startPoint ? createPointFeature(startPoint) : null),
+    [startPoint],
+  );
+  const finishMarker = useMemo(
+    () =>
+      !isRunning && routeCoordinates.length > 1 && finishPoint
+        ? createPointFeature(finishPoint)
+        : null,
+    [finishPoint, isRunning, routeCoordinates.length],
+  );
+  const dogMarker = useMemo(
+    () => (isRunning ? createPointFeature(currentCoordinate) : null),
+    [currentCoordinate, isRunning],
+  );
+
   const statusLabel = isRunning
     ? routeCoordinates.length > 0
       ? "En paseo"
@@ -295,109 +360,154 @@ export function RunTrackerScreen() {
   useEffect(() => {
     if (!isRunning || routeCoordinates.length === 0) return;
 
-    const nextRegion = getRegion(currentCoordinate, visibleRegionRef.current);
-    visibleRegionRef.current = nextRegion;
-    mapRef.current?.animateToRegion(nextRegion, 500);
+    const nextCamera = getCameraState(
+      currentCoordinate,
+      visibleCameraRef.current.zoom,
+    );
+    visibleCameraRef.current = nextCamera;
+    cameraRef.current?.easeTo({
+      ...nextCamera,
+      duration: 500,
+      easing: "ease",
+    });
   }, [currentCoordinate, isRunning, routeCoordinates.length]);
 
-  const animateMap = (region: Region, duration = 300) => {
-    visibleRegionRef.current = region;
-    mapRef.current?.animateToRegion(region, duration);
-  };
+  const handleRegionDidChange = useCallback(
+    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+      visibleCameraRef.current = {
+        center: event.nativeEvent.center,
+        zoom: event.nativeEvent.zoom,
+      };
+    },
+    [],
+  );
 
   const centerMap = () => {
-    animateMap(getRegion(currentCoordinate, visibleRegionRef.current), 500);
+    const nextCamera = getCameraState(
+      currentCoordinate,
+      visibleCameraRef.current.zoom,
+    );
+    visibleCameraRef.current = nextCamera;
+    cameraRef.current?.easeTo({
+      ...nextCamera,
+      duration: 500,
+      easing: "ease",
+    });
   };
 
-  const zoomMap = (scale: number) => {
-    const region = visibleRegionRef.current;
-
-    animateMap(
-      {
-        ...region,
-        latitudeDelta: clampMapDelta(region.latitudeDelta * scale),
-        longitudeDelta: clampMapDelta(region.longitudeDelta * scale),
-      },
-      250,
-    );
+  const zoomMap = (step: number) => {
+    const nextZoom = clampMapZoom(visibleCameraRef.current.zoom + step);
+    visibleCameraRef.current = {
+      ...visibleCameraRef.current,
+      zoom: nextZoom,
+    };
+    cameraRef.current?.zoomTo(nextZoom, { duration: 250, easing: "ease" });
   };
 
   return (
     <View style={styles.screen}>
-      <MapView
-        ref={mapRef}
+      <MapLibreMap
         style={styles.map}
-        initialRegion={getRegion(MAP_CENTER)}
-        onRegionChangeComplete={(region) => {
-          visibleRegionRef.current = region;
-        }}
-        mapType={MAP_TILE_URL && Platform.OS === "android" ? "none" : "standard"}
-        loadingEnabled
-        loadingBackgroundColor="#f5f0e6"
-        loadingIndicatorColor="#171717"
-        showsCompass={false}
-        showsScale={false}
-        showsUserLocation={false}
+        mapStyle={ANIME_MAP_STYLE}
+        androidView="texture"
+        attribution={false}
+        compass={false}
+        logo={false}
+        scaleBar={false}
+        tintColor="#ff4a18"
+        onRegionDidChange={handleRegionDidChange}
       >
-        {MAP_TILE_URL ? (
-          <UrlTile
-            urlTemplate={MAP_TILE_URL}
-            maximumZ={19}
-            tileSize={256}
-            shouldReplaceMapContent
-          />
-        ) : null}
+        <Camera
+          ref={cameraRef}
+          initialViewState={getCameraState(MAP_CENTER)}
+          minZoom={MIN_MAP_ZOOM}
+          maxZoom={MAX_MAP_ZOOM}
+        />
+        <Images
+          images={{
+            "start-marker": START_MARKER_IMAGE,
+            "dog-marker": DOG_MARKER_IMAGE,
+            "finish-marker": FINISH_MARKER_IMAGE,
+          }}
+        />
 
-        {routeCoordinates.length > 1 ? (
-          <>
-            <Polyline
-              coordinates={routeCoordinates}
-              strokeColor="#171717"
-              strokeWidth={10}
-              lineCap="round"
-              lineJoin="round"
+        {routeLine ? (
+          <GeoJSONSource id="run-route-source" data={routeLine}>
+            <Layer
+              id="run-route-outline"
+              type="line"
+              layout={{
+                "line-cap": "round",
+                "line-join": "round",
+              }}
+              paint={{
+                "line-color": "#171717",
+                "line-width": 10,
+              }}
             />
-            <Polyline
-              coordinates={routeCoordinates}
-              strokeColor="#ff4a18"
-              strokeWidth={6}
-              lineCap="round"
-              lineJoin="round"
+            <Layer
+              id="run-route-line"
+              type="line"
+              layout={{
+                "line-cap": "round",
+                "line-join": "round",
+              }}
+              paint={{
+                "line-color": "#ff4a18",
+                "line-width": 6,
+              }}
             />
-          </>
+          </GeoJSONSource>
         ) : null}
 
-
-        {startPoint ? (
-          <Marker
-            coordinate={startPoint}
-            title="Inicio"
-            anchor={{ x: 0.5, y: 0.5 }}
-            image={START_MARKER_IMAGE}
-            zIndex={1}
-          />
+        {startMarker ? (
+          <GeoJSONSource id="start-marker-source" data={startMarker}>
+            <Layer
+              id="start-marker-layer"
+              type="symbol"
+              layout={{
+                "icon-image": "start-marker",
+                "icon-size": 0.36,
+                "icon-anchor": "center",
+                "icon-allow-overlap": true,
+                "icon-ignore-placement": true,
+              }}
+            />
+          </GeoJSONSource>
         ) : null}
 
-        {!isRunning && routeCoordinates.length > 1 && finishPoint ? (
-          <Marker
-            coordinate={finishPoint}
-            title="Fin"
-            anchor={{ x: 0.5, y: 0.5 }}
-            image={FINISH_MARKER_IMAGE}
-            zIndex={2}
-          />
+        {finishMarker ? (
+          <GeoJSONSource id="finish-marker-source" data={finishMarker}>
+            <Layer
+              id="finish-marker-layer"
+              type="symbol"
+              layout={{
+                "icon-image": "finish-marker",
+                "icon-size": 0.36,
+                "icon-anchor": "center",
+                "icon-allow-overlap": true,
+                "icon-ignore-placement": true,
+              }}
+            />
+          </GeoJSONSource>
         ) : null}
 
-        {isRunning ? (
-          <Marker
-            coordinate={currentCoordinate}
-            title="Estoy aqui"
-            anchor={{ x: 0.5, y: 0.5 }}
-            image={DOG_MARKER_IMAGE}
-            zIndex={3}
-          />
+        {dogMarker ? (
+          <GeoJSONSource id="dog-marker-source" data={dogMarker}>
+            <Layer
+              id="dog-marker-layer"
+              type="symbol"
+              layout={{
+                "icon-image": "dog-marker",
+                "icon-size": 0.38,
+                "icon-anchor": "center",
+                "icon-allow-overlap": true,
+                "icon-ignore-placement": true,
+              }}
+            />
+          </GeoJSONSource>
         ) : null}
-      </MapView>
+      </MapLibreMap>
 
       <View style={[styles.statusBar, { top: insets.top + 12 }]}>
         <View style={[styles.liveDot, isRunning ? styles.liveDotActive : undefined]} />
@@ -423,7 +533,7 @@ export function RunTrackerScreen() {
           accessibilityLabel="Acercar mapa"
           accessibilityRole="button"
           style={styles.zoomButton}
-          onPress={() => zoomMap(0.55)}
+          onPress={() => zoomMap(1)}
         >
           <Text style={styles.zoomButtonText}>+</Text>
         </Pressable>
@@ -432,7 +542,7 @@ export function RunTrackerScreen() {
           accessibilityLabel="Alejar mapa"
           accessibilityRole="button"
           style={styles.zoomButton}
-          onPress={() => zoomMap(1.8)}
+          onPress={() => zoomMap(-1)}
         >
           <Text style={styles.zoomButtonText}>-</Text>
         </Pressable>
@@ -475,9 +585,7 @@ export function RunTrackerScreen() {
           ) : null}
         </View>
 
-        {MAP_ATTRIBUTION ? (
-          <Text style={styles.attributionText}>{MAP_ATTRIBUTION}</Text>
-        ) : null}
+        <Text style={styles.attributionText}>{MAP_ATTRIBUTION}</Text>
       </View>
     </View>
   );
@@ -547,11 +655,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(255, 255, 255, 0.96)",
     boxShadow: "3px 3px 0 #171717",
-  },
-  gpsButtonText: {
-    color: "#171717",
-    fontSize: 13,
-    fontWeight: "900",
   },
   zoomControls: {
     position: "absolute",
@@ -669,29 +772,6 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.5,
   },
-  marker: {
-    minWidth: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    backgroundColor: "#ffffff",
-    boxShadow: "3px 3px 0 #171717",
-  },
-  markerText: {
-    color: "#171717",
-    fontSize: 11,
-    fontWeight: "900",
-  },
-
-  finishMarker: {
-    backgroundColor: "#ffb703",
-  },
-
-
   attributionText: {
     alignSelf: "flex-end",
     color: "#75694f",
@@ -699,3 +779,4 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 });
+
