@@ -1,4 +1,3 @@
-import { Link } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -421,23 +420,6 @@ export function RunTrackerScreen() {
         </Text>
       </View>
 
-      <View style={styles.footerLinks}>
-        <Link href="/privacy" asChild>
-          <Pressable style={styles.footerLink}>
-            <Text style={styles.footerLinkText}>Privacidad</Text>
-          </Pressable>
-        </Link>
-        <Link href="/terms" asChild>
-          <Pressable style={styles.footerLink}>
-            <Text style={styles.footerLinkText}>Condiciones</Text>
-          </Pressable>
-        </Link>
-        <Link href="/help" asChild>
-          <Pressable style={styles.footerLink}>
-            <Text style={styles.footerLinkText}>Ayuda</Text>
-          </Pressable>
-        </Link>
-      </View>
     </ScrollView>
   );
 }
@@ -687,25 +669,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
-  },
-  footerLinks: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    justifyContent: "center",
-  },
-  footerLink: {
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: "#ffd34f",
-    boxShadow: "2px 2px 0 #171717",
-  },
-  footerLinkText: {
-    color: "#171717",
-    fontSize: 13,
-    fontWeight: "900",
   },
 });

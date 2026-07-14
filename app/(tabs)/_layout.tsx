@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import {FlagTriangleRight,PawPrint,DogIcon} from "lucide-react-native";
+import { FlagTriangleRight, PawPrint, User } from "lucide-react-native";
 
 export default function TabLayout() {
   return (
@@ -10,7 +10,7 @@ export default function TabLayout() {
         },
         headerTitleStyle: {
           color: "#171717",
-          fontFamily:  "Cause",
+          fontFamily: "Cause",
           fontWeight: "900",
         },
         headerShadowVisible: false,
@@ -42,10 +42,20 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Perfil",
-          tabBarLabel: "Perfil",
-           tabBarIcon: ({ color, size }) => (
-            <DogIcon size={size} color={color} />
+          title: "Mi Perro",
+          tabBarLabel: "Mi Perro",
+          tabBarIcon: ({ color, size }) => (
+            <PawPrint size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: "Mi Cuenta",
+          tabBarLabel: "Mi Cuenta",
+          tabBarIcon: ({ color, size }) => (
+            <User size={size} color={color} />
           ),
         }}
       />
@@ -53,10 +63,7 @@ export default function TabLayout() {
         name="login"
         options={{
           title: "Login",
-          tabBarLabel: "Login",
-          tabBarIcon: ({ color, size }) => (
-            <PawPrint size={size} color={color} />
-          ),
+          href: null,
         }}
       />
     </Tabs>
