@@ -2,7 +2,7 @@ import {
   GoogleSignin,
   isSuccessResponse,
 } from "@react-native-google-signin/google-signin";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -14,59 +14,137 @@ import {
   TextInput,
   View,
 } from "react-native";
-//auth
+
 import { useAuth } from "@/src/context/auth-context";
-//
 import { GOOGLE_CLIENT_ID, api } from "@/src/lib/api";
-//google登录设置
+
+const REQUEST_CODE_ENDPOINT = "/auth/email-code/request";
+const VERIFY_CODE_ENDPOINT = "/auth/email-code/verify";
+
 GoogleSignin.configure({
   webClientId: GOOGLE_CLIENT_ID,
 });
 
 export function LoginScreen() {
   const { signIn } = useAuth();
-  const [isLoginMode, setIsLoginMode] = useState(true);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [verifyingCode, setVerifyingCode] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"error" | "success">(
+    "error",
+  );
 
-  //img google
-  const ICON_GOOGLE=require("../../assets/images/icons-google.webp");
+  const ICON_GOOGLE = require("../../assets/images/icons-google.webp");
+  const normalizedEmail = useMemo(() => email.trim().toLowerCase(), [email]);
 
-  //登录注册提交
-  const handleSubmit = async () => {
-    if (!email.trim() || !password.trim()) {
-      setMessage("Completa correo y contrasena.");
+  useEffect(() => {
+    if (countdown <= 0) {
       return;
     }
 
-    setMessage("");
-    const res = await api.post(isLoginMode ? "/login" : "/register", { email, password });
-    await signIn({
-      accessToken: res.data.accessToken,
-      refreshToken: res.data.refreshToken,
-      user: res.data.user,
-    });
+    const timer = setTimeout(() => {
+      setCountdown((value) => value - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  const showMessage = (text: string, tone: "error" | "success" = "error") => {
+    setMessage(text);
+    setMessageTone(tone);
   };
 
-  //google登录
-  const handleGooglePress = async () => {
-    //返回结果
-    const googleResponse = await GoogleSignin.signIn();
-    //判断是否成功
-    if(!isSuccessResponse(googleResponse)){
+  const handleRequestCode = async () => {
+    if (!normalizedEmail) {
+      showMessage("Escribe tu correo electronico.");
       return;
     }
-    //获取idToken
-    const idToken = googleResponse.data.idToken;
-    //发送请求到后端
-    const res = await api.post("/google/auth", { idToken });
-    //userContext
-    await signIn({
-      accessToken: res.data.accessToken,
-      refreshToken: res.data.refreshToken,
-      user: res.data.user,
-    });
+
+    setSendingCode(true);
+    setMessage("");
+
+    try {
+      await api.post(REQUEST_CODE_ENDPOINT, { email: normalizedEmail });
+      setCodeSent(true);
+      setCountdown(45);
+      showMessage("Te hemos enviado un codigo de acceso.", "success");
+    } catch {
+      showMessage("No hemos podido enviar el codigo. Intentalo otra vez.");
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    const cleanCode = code.trim();
+
+    if (!normalizedEmail) {
+      showMessage("Escribe tu correo electronico.");
+      return;
+    }
+
+    if (cleanCode.length < 4) {
+      showMessage("Introduce el codigo que has recibido.");
+      return;
+    }
+
+    setVerifyingCode(true);
+    setMessage("");
+
+    try {
+      const res = await api.post(VERIFY_CODE_ENDPOINT, {
+        email: normalizedEmail,
+        code: cleanCode,
+      });
+
+      await signIn({
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+        user: res.data.user,
+      });
+    } catch {
+      showMessage("El codigo no es correcto o ha caducado.");
+    } finally {
+      setVerifyingCode(false);
+    }
+  };
+
+  const handleGooglePress = async () => {
+    setGoogleLoading(true);
+    setMessage("");
+
+    try {
+      const googleResponse = await GoogleSignin.signIn();
+
+      if (!isSuccessResponse(googleResponse)) {
+        return;
+      }
+
+      const idToken = googleResponse.data.idToken;
+      const res = await api.post("/google/auth", { idToken });
+
+      await signIn({
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+        user: res.data.user,
+      });
+    } catch {
+      showMessage("No hemos podido entrar con Google.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleChangeEmail = () => {
+    setCode("");
+    setCodeSent(false);
+    setCountdown(0);
+    setMessage("");
   };
 
   return (
@@ -83,12 +161,8 @@ export function LoginScreen() {
           <View style={styles.decorPill} />
           <View style={styles.decorCorner} />
 
-          <Text style={styles.eyebrow}>
-            {isLoginMode ? "Zona privada" : "Nuevo equipo"}
-          </Text>
-          <Text style={styles.title}>
-            {isLoginMode ? "Iniciar sesion" : "Registro"}
-          </Text>
+          <Text style={styles.eyebrow}>Zona privada</Text>
+          <Text style={styles.title}>Iniciar sesion</Text>
 
           <View style={styles.form}>
             <View style={styles.inputGroup}>
@@ -96,6 +170,7 @@ export function LoginScreen() {
               <TextInput
                 autoCapitalize="none"
                 autoComplete="email"
+                editable={!codeSent && !sendingCode && !verifyingCode}
                 keyboardType="email-address"
                 placeholder="coco@gmail.es"
                 placeholderTextColor="rgba(117, 105, 79, 0.7)"
@@ -105,40 +180,89 @@ export function LoginScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Contrasena</Text>
-              <TextInput
-                autoCapitalize="none"
-                placeholder="********"
-                placeholderTextColor="rgba(117, 105, 79, 0.7)"
-                secureTextEntry
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-              />
-            </View>
+            {codeSent ? (
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Codigo de acceso</Text>
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete="one-time-code"
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  placeholder="123456"
+                  placeholderTextColor="rgba(117, 105, 79, 0.7)"
+                  style={[styles.input, styles.codeInput]}
+                  value={code}
+                  onChangeText={setCode}
+                />
+              </View>
+            ) : null}
 
-            {message ? <Text style={styles.message}>{message}</Text> : null}
+            {message ? (
+              <Text
+                selectable
+                style={[
+                  styles.message,
+                  messageTone === "success" && styles.successMessage,
+                ]}
+              >
+                {message}
+              </Text>
+            ) : null}
 
-            <Pressable style={styles.primaryButton} onPress={handleSubmit}>
+            <Pressable
+              disabled={sendingCode || verifyingCode}
+              style={[
+                styles.primaryButton,
+                (sendingCode || verifyingCode) && styles.disabledButton,
+              ]}
+              onPress={codeSent ? handleVerifyCode : handleRequestCode}
+            >
               <Text style={styles.primaryButtonText}>
-                {isLoginMode ? "Entrar" : "Crear cuenta"}
+                {codeSent
+                  ? verifyingCode
+                    ? "Comprobando..."
+                    : "Entrar"
+                  : sendingCode
+                    ? "Enviando..."
+                    : "Recibir codigo"}
               </Text>
             </Pressable>
 
-            <Pressable style={styles.googleButton} onPress={handleGooglePress}>
-              <Image source={ICON_GOOGLE} style={styles.iconGoogle}/>
-              <Text style={styles.googleButtonText}>Continuar con Google</Text>
-            </Pressable>
+            {codeSent ? (
+              <View style={styles.codeActions}>
+                <Pressable
+                  disabled={countdown > 0 || sendingCode}
+                  onPress={handleRequestCode}
+                >
+                  <Text
+                    style={[
+                      styles.codeActionText,
+                      countdown > 0 && styles.mutedText,
+                    ]}
+                  >
+                    {countdown > 0
+                      ? `Reenviar en ${countdown}s`
+                      : "Reenviar codigo"}
+                  </Text>
+                </Pressable>
+
+                <Pressable onPress={handleChangeEmail}>
+                  <Text style={styles.codeActionText}>Cambiar correo</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             <Pressable
-              style={styles.switchButton}
-              onPress={() => setIsLoginMode((value) => !value)}
+              disabled={googleLoading}
+              style={[
+                styles.googleButton,
+                googleLoading && styles.disabledButton,
+              ]}
+              onPress={handleGooglePress}
             >
-              <Text style={styles.switchText}>
-                {isLoginMode
-                  ? "Aun no tienes cuenta? Registrate"
-                  : "Ya tengo una cuenta, iniciar sesion"}
+              <Image source={ICON_GOOGLE} style={styles.iconGoogle} />
+              <Text style={styles.googleButtonText}>
+                {googleLoading ? "Conectando..." : "Continuar con Google"}
               </Text>
             </Pressable>
           </View>
@@ -232,10 +356,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff8f6",
     boxShadow: "4px 4px 0 #171717",
   },
+  codeInput: {
+    textAlign: "center",
+    fontSize: 24,
+    letterSpacing: 0,
+  },
   message: {
     color: "#ff4a18",
     fontSize: 14,
     fontWeight: "900",
+  },
+  successMessage: {
+    color: "#13512a",
   },
   primaryButton: {
     minHeight: 62,
@@ -253,9 +385,30 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "900",
   },
+  disabledButton: {
+    opacity: 0.72,
+  },
+  codeActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    flexWrap: "wrap",
+  },
+  codeActionText: {
+    color: "#2463ff",
+    fontSize: 15,
+    fontWeight: "900",
+    textDecorationLine: "underline",
+    textDecorationColor: "#ffd34f",
+  },
+  mutedText: {
+    color: "#75694f",
+    textDecorationLine: "none",
+  },
   googleButton: {
     minHeight: 62,
-    flexDirection:"row",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
@@ -265,26 +418,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     boxShadow: "4px 4px 0 #171717",
   },
-  iconGoogle:{
-    width:25,
-    height:25,
-    margin:10,
+  iconGoogle: {
+    width: 25,
+    height: 25,
+    margin: 10,
   },
   googleButtonText: {
     color: "#171717",
     fontSize: 15,
     fontWeight: "900",
-  },
-  switchButton: {
-    alignItems: "center",
-    paddingTop: 6,
-  },
-  switchText: {
-    color: "#2463ff",
-    fontSize: 15,
-    fontWeight: "900",
-    textAlign: "center",
-    textDecorationLine: "underline",
-    textDecorationColor: "#ffd34f",
   },
 });
