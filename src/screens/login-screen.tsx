@@ -17,6 +17,7 @@ import {
 
 import { useAuth } from "@/src/context/auth-context";
 import { GOOGLE_CLIENT_ID, api } from "@/src/lib/api";
+import { fonts } from "@/src/theme/fonts";
 
 const REQUEST_CODE_ENDPOINT = "/auth/email-code/request";
 const VERIFY_CODE_ENDPOINT = "/auth/email-code/verify";
@@ -321,15 +322,15 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   title: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 46,
-    fontWeight: "900",
     lineHeight: 50,
   },
   form: {
@@ -340,8 +341,8 @@ const styles = StyleSheet.create({
   },
   label: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   input: {
@@ -351,8 +352,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 16,
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "800",
     backgroundColor: "#fff8f6",
     boxShadow: "4px 4px 0 #171717",
   },
@@ -363,8 +364,8 @@ const styles = StyleSheet.create({
   },
   message: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 14,
-    fontWeight: "900",
   },
   successMessage: {
     color: "#13512a",
@@ -382,8 +383,8 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 22,
-    fontWeight: "900",
   },
   disabledButton: {
     opacity: 0.72,
@@ -397,8 +398,8 @@ const styles = StyleSheet.create({
   },
   codeActionText: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: "900",
     textDecorationLine: "underline",
     textDecorationColor: "#ffd34f",
   },
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
   },
   googleButtonText: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: "900",
   },
 });

@@ -1,6 +1,8 @@
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { fonts } from "@/src/theme/fonts";
+
 type InfoPageKey = "privacy" | "terms" | "help";
 
 const pages: Record<
@@ -126,20 +128,20 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     backgroundColor: "#ff4a18",
     boxShadow: "4px 4px 0 #171717",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   title: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 42,
-    fontWeight: "900",
     lineHeight: 41,
   },
   intro: {
     color: "#4f4633",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "800",
     lineHeight: 23,
   },
   sections: {
@@ -157,14 +159,14 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 21,
-    fontWeight: "900",
     lineHeight: 23,
   },
   sectionText: {
     color: "#4f4633",
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: "800",
     lineHeight: 22,
   },
   button: {
@@ -181,7 +183,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "900",
   },
 });

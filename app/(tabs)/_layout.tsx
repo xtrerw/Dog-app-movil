@@ -1,6 +1,8 @@
 import { Tabs } from "expo-router";
 import { FlagTriangleRight, PawPrint, User } from "lucide-react-native";
 
+import { fonts } from "@/src/theme/fonts";
+
 export default function TabLayout() {
   return (
     <Tabs
@@ -10,8 +12,7 @@ export default function TabLayout() {
         },
         headerTitleStyle: {
           color: "#171717",
-          fontFamily: "Cause",
-          fontWeight: "900",
+          fontFamily: fonts.bold,
         },
         headerShadowVisible: false,
         tabBarActiveTintColor: "#ff4a18",
@@ -24,8 +25,8 @@ export default function TabLayout() {
           backgroundColor: "#fff8f6",
         },
         tabBarLabelStyle: {
+          fontFamily: fonts.bold,
           fontSize: 12,
-          fontWeight: "900",
         },
       }}
     >

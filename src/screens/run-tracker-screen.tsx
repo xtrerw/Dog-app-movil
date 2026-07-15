@@ -30,6 +30,7 @@ import {
   MAP_CENTER,
   type RoutePoint,
 } from "@/src/lib/run-metrics";
+import { fonts } from "@/src/theme/fonts";
 
 type RunState = {
   routePoints: RoutePoint[];
@@ -624,8 +625,8 @@ const styles = StyleSheet.create({
   },
   statusText: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
   },
   notice: {
     position: "absolute",
@@ -640,8 +641,8 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
   },
   gpsButton: {
     position: "absolute",
@@ -675,8 +676,8 @@ const styles = StyleSheet.create({
   },
   zoomButtonText: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 28,
-    fontWeight: "900",
     lineHeight: 30,
     textAlign: "center",
   },
@@ -712,21 +713,21 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 10,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   statValue: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 25,
-    fontWeight: "900",
     lineHeight: 29,
     fontVariant: ["tabular-nums"],
   },
   statUnit: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 11,
-    fontWeight: "900",
   },
   actionRow: {
     flexDirection: "row",
@@ -749,8 +750,8 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 18,
-    fontWeight: "900",
     textAlign: "center",
   },
   resetButton: {
@@ -766,8 +767,8 @@ const styles = StyleSheet.create({
   },
   resetButtonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 14,
-    fontWeight: "900",
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -775,8 +776,8 @@ const styles = StyleSheet.create({
   attributionText: {
     alignSelf: "flex-end",
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 9,
-    fontWeight: "800",
   },
 });
 

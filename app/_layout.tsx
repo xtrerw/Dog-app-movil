@@ -1,8 +1,19 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
+
 //auth
 import { AuthProvider } from "@/src/context/auth-context";
+import { fonts } from "@/src/theme/fonts";
+
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Cause_400Regular: require("../assets/fonts/Cause-Regular.ttf"),
+    Cause_700Bold: require("../assets/fonts/Cause-Bold.ttf"),
+  });
+
+  if (!fontsLoaded) return null;
+
   return (
     <AuthProvider>
       <>
@@ -12,7 +23,7 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: "#ffc107" },
             headerTitleStyle: {
               color: "#171717",
-              fontWeight: "900",
+              fontFamily: fonts.bold,
             },
             contentStyle: { backgroundColor: "#ffc107" },
           }}

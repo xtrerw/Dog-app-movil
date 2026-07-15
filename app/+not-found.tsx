@@ -1,6 +1,8 @@
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { fonts } from "@/src/theme/fonts";
+
 export default function NotFoundRoute() {
   return (
     <View style={styles.container}>
@@ -39,20 +41,20 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   title: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 28,
-    fontWeight: "900",
   },
   copy: {
     color: "#4f4633",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "800",
     lineHeight: 23,
   },
   button: {
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "800",
   },
 });

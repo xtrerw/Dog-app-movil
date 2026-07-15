@@ -11,6 +11,7 @@ import {
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
+import { fonts } from "@/src/theme/fonts";
 
 export function AccountScreen() {
   const { user, loadingUser, signOut } = useAuth();
@@ -141,22 +142,22 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   title: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 34,
-    fontWeight: "900",
     letterSpacing: 0,
     lineHeight: 36,
   },
   description: {
     color: "#4f4633",
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: "800",
     lineHeight: 21,
   },
   primaryButton: {
@@ -174,8 +175,8 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 18,
-    fontWeight: "900",
   },
   signOutButton: {
     minHeight: 58,
@@ -192,8 +193,8 @@ const styles = StyleSheet.create({
   },
   signOutButtonText: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 18,
-    fontWeight: "900",
   },
   sectionHeader: {
     borderBottomWidth: 4,
@@ -203,8 +204,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 22,
-    fontWeight: "900",
   },
   linkList: {
     gap: 12,
@@ -245,14 +246,14 @@ const styles = StyleSheet.create({
   },
   linkTitle: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 17,
-    fontWeight: "900",
     lineHeight: 20,
   },
   linkDescription: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "800",
     lineHeight: 18,
   },
 });

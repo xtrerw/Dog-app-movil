@@ -2,6 +2,8 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { fonts } from "@/src/theme/fonts";
+
 const dogImage = require("@/assets/images/bg-home.webp");
 
 const metrics = [
@@ -145,8 +147,8 @@ const styles = StyleSheet.create({
   },
   imageLabelText: {
     color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: "900",
   },
   runBadge: {
     position: "absolute",
@@ -164,8 +166,8 @@ const styles = StyleSheet.create({
   },
   runBadgeText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
   },
   profileText: {
     alignItems: "center",
@@ -173,21 +175,21 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: "900",
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   name: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 56,
-    fontWeight: "900",
     lineHeight: 58,
   },
   description: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: "900",
     textAlign: "center",
     textTransform: "uppercase",
   },
@@ -209,14 +211,14 @@ const styles = StyleSheet.create({
   goalTitle: {
     flex: 1,
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   goalPercent: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 34,
-    fontWeight: "900",
     fontVariant: ["tabular-nums"],
   },
   progressTrack: {
@@ -235,8 +237,8 @@ const styles = StyleSheet.create({
   },
   goalCopy: {
     color: "#ff4a18",
+    fontFamily: fonts.bold,
     fontSize: 14,
-    fontWeight: "900",
     lineHeight: 20,
   },
   metricGrid: {
@@ -263,13 +265,13 @@ const styles = StyleSheet.create({
   },
   metricIconText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
   },
   metricLabel: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   metricValueRow: {
@@ -278,20 +280,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   metricValue: {
+    fontFamily: fonts.bold,
     fontSize: 46,
-    fontWeight: "900",
     lineHeight: 48,
     fontVariant: ["tabular-nums"],
   },
   metricUnit: {
     color: "#2463ff",
+    fontFamily: fonts.bold,
     fontSize: 19,
-    fontWeight: "900",
   },
   metricDetail: {
     color: "#4f4633",
+    fontFamily: fonts.bold,
     fontSize: 14,
-    fontWeight: "800",
   },
   routePreview: {
     gap: 10,
@@ -304,14 +306,14 @@ const styles = StyleSheet.create({
   },
   routeEyebrow: {
     color: "#75694f",
+    fontFamily: fonts.bold,
     fontSize: 13,
-    fontWeight: "900",
     textTransform: "uppercase",
   },
   routeTitle: {
     color: "#7b6400",
+    fontFamily: fonts.bold,
     fontSize: 26,
-    fontWeight: "900",
     lineHeight: 29,
   },
   favoriteRoutePreview: {
@@ -352,7 +354,7 @@ const styles = StyleSheet.create({
   },
   helpButtonText: {
     color: "#ffffff",
+    fontFamily: fonts.bold,
     fontSize: 18,
-    fontWeight: "900",
   },
 });
