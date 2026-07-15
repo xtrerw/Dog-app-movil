@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Dog-app",
-    "slug": "Dog-app",
+    "name": "Dogo Dogo",
+    "slug": "dogo-dogo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/dogicon.png",
     "scheme": "dogapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -15,17 +15,15 @@
     "android": {
       "package": "com.tunkbook.dogapp",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#ffc107",
+        "foregroundImage": "./assets/images/dogicon.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/dogicon.png"
     },
     "plugins": [
       "@maplibre/maplibre-react-native",
@@ -33,18 +31,18 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "PePi Dogo necesita tu ubicacion para registrar la ruta de carrera."
+          "locationWhenInUsePermission": "Dogo Dogo necesita tu ubicacion para registrar la ruta de carrera."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/dogicon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#ffc107",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#ffc107"
           }
         }
       ],
