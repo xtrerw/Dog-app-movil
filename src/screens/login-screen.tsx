@@ -4,6 +4,7 @@ import {
 } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -28,6 +29,9 @@ export function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+
+  //img google
+  const ICON_GOOGLE=require("../../assets/images/icons-google.webp");
 
   //登录注册提交
   const handleSubmit = async () => {
@@ -123,6 +127,7 @@ export function LoginScreen() {
             </Pressable>
 
             <Pressable style={styles.googleButton} onPress={handleGooglePress}>
+              <Image source={ICON_GOOGLE} style={styles.iconGoogle}/>
               <Text style={styles.googleButtonText}>Continuar con Google</Text>
             </Pressable>
 
@@ -250,6 +255,7 @@ const styles = StyleSheet.create({
   },
   googleButton: {
     minHeight: 62,
+    flexDirection:"row",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
@@ -258,6 +264,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: "#ffffff",
     boxShadow: "4px 4px 0 #171717",
+  },
+  iconGoogle:{
+    width:25,
+    height:25,
+    margin:10,
   },
   googleButtonText: {
     color: "#171717",
