@@ -49,7 +49,14 @@ export function LoginScreen() {
     () => Array.from({ length: CODE_LENGTH }, (_, index) => code[index] ?? ""),
     [code],
   );
-
+  //reset estado
+  const resetLoginForm = () => {
+    setCode("");
+    setCodeSent(false);
+    setCountdown(0);
+    setMessage("");
+    setMessageTone("error");
+  };
   useEffect(() => {
     if (countdown <= 0) {
       return;
@@ -115,6 +122,8 @@ export function LoginScreen() {
         refreshToken: res.data.data.TB_REFRESH,
         user: res.data.data.user,
       });
+      //清空信息
+      resetLoginForm();
       //router a perfil 
       router.replace("/account")
 
@@ -144,6 +153,8 @@ export function LoginScreen() {
         refreshToken: res.data.refreshToken,
         user: res.data.user,
       });
+      //清空信息
+      resetLoginForm();
       //router a perfil
       router.replace("/account");
     } catch {
@@ -298,7 +309,7 @@ export function LoginScreen() {
               </View>
             ) : null}
 
-            <Pressable
+            {codeSent? null:(<Pressable
               disabled={googleLoading}
               style={[
                 styles.googleButton,
@@ -310,7 +321,7 @@ export function LoginScreen() {
               <Text style={styles.googleButtonText}>
                 {googleLoading ? "Conectando..." : "Continuar con Google"}
               </Text>
-            </Pressable>
+            </Pressable>)}
           </View>
         </View>
       </ScrollView>
