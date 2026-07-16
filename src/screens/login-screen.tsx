@@ -104,8 +104,8 @@ export function LoginScreen() {
       });
 
       await signIn({
-        accessToken: res.data.data.accessToken,
-        refreshToken: res.data.data.refreshToken,
+        accessToken: res.data.data.TB_ACCESS,
+        refreshToken: res.data.data.TB_REFRESH,
         user: res.data.data.user,
       });
     } catch {
