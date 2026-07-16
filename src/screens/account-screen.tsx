@@ -30,12 +30,12 @@ export function AccountScreen() {
         <View style={styles.headerCopy}>
           <Text style={styles.eyebrow}>Mi Cuenta</Text>
           <Text style={styles.title}>
-            {isLoggedIn ? "Cuenta conectada" : "Entra a tu zona privada"}
+            {isLoggedIn ? "Bienvenido" : "Accede a tu cuenta"}
           </Text>
           <Text style={styles.description}>
             {isLoggedIn
-              ? user?.email ?? "Sesion iniciada"
-              : "Guarda tus datos, revisa tus preferencias y accede a tu perfil."}
+              ? user?.email ?? "¡Listo para pasear!"
+              : "Inicia sesión para ver tu actividad y personalizar la experiencia con tu perro"}
           </Text>
         </View>
 
@@ -44,7 +44,7 @@ export function AccountScreen() {
             <Pressable style={styles.primaryButton}>
               <KeyRound size={20} color="#ffffff" strokeWidth={3} />
               <Text style={styles.primaryButtonText}>
-                {loadingUser ? "Comprobando..." : "Ir a Login"}
+                {loadingUser ? "Comprobando..." : "Iniciar Sesión"}
               </Text>
             </Pressable>
           </Link>

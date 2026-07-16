@@ -1,8 +1,5 @@
-import {
-  GoogleSignin,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
-import { useEffect, useMemo, useState } from "react";
+//react native
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -14,13 +11,18 @@ import {
   TextInput,
   View,
 } from "react-native";
-
+//authentic
 import { useAuth } from "@/src/context/auth-context";
 import { GOOGLE_CLIENT_ID, api } from "@/src/lib/api";
+import {GoogleSignin,isSuccessResponse,} from "@react-native-google-signin/google-signin";
+//router
+import { router } from "expo-router";
+//font
 import { fonts } from "@/src/theme/fonts";
 
 const REQUEST_CODE_ENDPOINT = "/auth/email-code/request";
 const VERIFY_CODE_ENDPOINT = "/auth/email-code/verify";
+const CODE_LENGTH = 4;
 
 GoogleSignin.configure({
   webClientId: GOOGLE_CLIENT_ID,
@@ -39,9 +41,14 @@ export function LoginScreen() {
   const [messageTone, setMessageTone] = useState<"error" | "success">(
     "error",
   );
+  const codeInputRef = useRef<TextInput>(null);
 
   const ICON_GOOGLE = require("../../assets/images/icons-google.webp");
   const normalizedEmail = useMemo(() => email.trim().toLowerCase(), [email]);
+  const codeDigits = useMemo(
+    () => Array.from({ length: CODE_LENGTH }, (_, index) => code[index] ?? ""),
+    [code],
+  );
 
   useEffect(() => {
     if (countdown <= 0) {
@@ -73,7 +80,7 @@ export function LoginScreen() {
       await api.post(REQUEST_CODE_ENDPOINT, { email: normalizedEmail });
       setCodeSent(true);
       setCountdown(45);
-      showMessage("Te hemos enviado un codigo de acceso.", "success");
+      // showMessage("Te hemos enviado un codigo de acceso.", "success");
     } catch {
       showMessage("No hemos podido enviar el codigo. Intentalo otra vez.");
     } finally {
@@ -89,7 +96,7 @@ export function LoginScreen() {
       return;
     }
 
-    if (cleanCode.length < 4) {
+    if (cleanCode.length !== CODE_LENGTH) {
       showMessage("Introduce el codigo que has recibido.");
       return;
     }
@@ -102,12 +109,15 @@ export function LoginScreen() {
         email: normalizedEmail,
         code: cleanCode,
       });
-
+      //guardar user y token de email
       await signIn({
         accessToken: res.data.data.TB_ACCESS,
         refreshToken: res.data.data.TB_REFRESH,
         user: res.data.data.user,
       });
+      //router a perfil 
+      router.replace("/account")
+
     } catch {
       showMessage("El codigo no es correcto o ha caducado.");
     } finally {
@@ -128,12 +138,14 @@ export function LoginScreen() {
 
       const idToken = googleResponse.data.idToken;
       const res = await api.post("/auth/google/verify", { idToken });
-
+      //guardar user y token de google
       await signIn({
         accessToken: res.data.accessToken,
         refreshToken: res.data.refreshToken,
         user: res.data.user,
       });
+      //router a perfil
+      router.replace("/account");
     } catch {
       showMessage("No hemos podido entrar con Google.");
     } finally {
@@ -146,6 +158,10 @@ export function LoginScreen() {
     setCodeSent(false);
     setCountdown(0);
     setMessage("");
+  };
+
+  const handleCodeChange = (value: string) => {
+    setCode(value.replace(/\D/g, "").slice(0, CODE_LENGTH));
   };
 
   return (
@@ -163,38 +179,67 @@ export function LoginScreen() {
           <View style={styles.decorCorner} />
 
           <Text style={styles.eyebrow}>Zona privada</Text>
-          <Text style={styles.title}>Iniciar sesion</Text>
+          
+            {codeSent? 
+            (<Text style={styles.title}>Bienvenido</Text>):
+            (<Text style={styles.title}>Iniciar sesion</Text>)
+          }
+            
+            
 
           <View style={styles.form}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Correo electronico</Text>
-              <TextInput
-                autoCapitalize="none"
-                autoComplete="email"
-                editable={!codeSent && !sendingCode && !verifyingCode}
-                keyboardType="email-address"
-                placeholder="coco@gmail.es"
-                placeholderTextColor="rgba(117, 105, 79, 0.7)"
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
+            {!codeSent ? (
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Correo electronico</Text>
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  editable={!codeSent && !sendingCode && !verifyingCode}
+                  keyboardType="email-address"
+                  placeholder="coco@gmail.es"
+                  placeholderTextColor="rgba(117, 105, 79, 0.7)"
+                  style={styles.input}
+                  value={email}
+                  onChangeText={setEmail}
+                />
+              </View>
+            ) : null}
 
             {codeSent ? (
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Codigo de acceso</Text>
-                <TextInput
-                  autoCapitalize="none"
-                  autoComplete="one-time-code"
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  placeholder="123456"
-                  placeholderTextColor="rgba(117, 105, 79, 0.7)"
-                  style={[styles.input, styles.codeInput]}
-                  value={code}
-                  onChangeText={setCode}
-                />
+                <Pressable
+                  accessibilityLabel="Codigo de acceso"
+                  accessibilityRole="button"
+                  style={styles.codeBoxes}
+                  onPress={() => codeInputRef.current?.focus()}
+                >
+                  {codeDigits.map((digit, index) => (
+                    <View
+                      key={index}
+                      style={[
+                        styles.codeBox,
+                        index === Math.min(code.length, CODE_LENGTH - 1) &&
+                          styles.activeCodeBox,
+                      ]}
+                    >
+                      <Text style={styles.codeBoxText}>{digit}</Text>
+                    </View>
+                  ))}
+
+                  <TextInput
+                    ref={codeInputRef}
+                    autoCapitalize="none"
+                    autoComplete="one-time-code"
+                    caretHidden
+                    keyboardType="number-pad"
+                    maxLength={CODE_LENGTH}
+                    style={styles.hiddenCodeInput}
+                    textContentType="oneTimeCode"
+                    value={code}
+                    onChangeText={handleCodeChange}
+                  />
+                </Pressable>
               </View>
             ) : null}
 
@@ -357,10 +402,41 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff8f6",
     boxShadow: "4px 4px 0 #171717",
   },
-  codeInput: {
-    textAlign: "center",
+  codeBoxes: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 240,
+    alignSelf: "center",
+    gap: 15,
+  },
+  codeBox: {
+    flex: 1,
+    minWidth: 0,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 8,
+    backgroundColor: "#fff8f6",
+    boxShadow: "3px 3px 0 #171717",
+  },
+  activeCodeBox: {
+    borderColor: "#ff4a18",
+  },
+  codeBoxText: {
+    color: "#171717",
+    fontFamily: fonts.bold,
     fontSize: 24,
-    letterSpacing: 0,
+    fontVariant: ["tabular-nums"],
+  },
+  hiddenCodeInput: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    opacity: 0,
   },
   message: {
     color: "#ff4a18",
