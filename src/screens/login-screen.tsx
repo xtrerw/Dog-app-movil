@@ -104,9 +104,9 @@ export function LoginScreen() {
       });
 
       await signIn({
-        accessToken: res.data.accessToken,
-        refreshToken: res.data.refreshToken,
-        user: res.data.user,
+        accessToken: res.data.data.accessToken,
+        refreshToken: res.data.data.refreshToken,
+        user: res.data.data.user,
       });
     } catch {
       showMessage("El codigo no es correcto o ha caducado.");
@@ -127,7 +127,7 @@ export function LoginScreen() {
       }
 
       const idToken = googleResponse.data.idToken;
-      const res = await api.post("/google/auth", { idToken });
+      const res = await api.post("/auth/google/verify", { idToken });
 
       await signIn({
         accessToken: res.data.accessToken,
