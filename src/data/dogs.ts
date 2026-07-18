@@ -32,6 +32,7 @@ export type NewDogProfileInput = {
   gender: string;
   dogType: string;
   age: string;
+  image?: ImageSourcePropType;
 };
 
 const dogImage = require("@/assets/images/bg-home.webp");
@@ -128,7 +129,7 @@ export function createDogProfile(input: NewDogProfileInput): DogProfile {
     description: `${breed} - ${dogType} - ${age}`,
     status: "Nuevo perfil",
     tag: "NEW",
-    image: dogImage,
+    image: input.image ?? dogImage,
     monthlyGoalPercent: 0,
     goalCopy: `${name} aun no tiene actividad registrada.`,
     favoriteRoute: "Sin ruta favorita",

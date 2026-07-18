@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { Link, router } from "expo-router";
 import {
   Camera,
@@ -10,16 +11,19 @@ import {
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type ImageSourcePropType,
 } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
 import { useDogs } from "@/src/context/dog-context";
+import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 
 const avatarImage = require("@/assets/images/bg-home.webp");
@@ -40,7 +44,11 @@ export function DogRegisterScreen() {
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [dogType, setDogType] = useState("");
+  const [avatarSource, setAvatarSource] =
+    useState<ImageSourcePropType>(avatarImage);
+  const [avatarUri, setAvatarUri] = useState("");
   const [avatarReady, setAvatarReady] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   const progress = useMemo(() => {
@@ -53,21 +61,97 @@ export function DogRegisterScreen() {
   const progressWidth = `${progress}%` as `${number}%`;
   const canSubmit = progress === 100;
 
-  const handleAvatarPress = () => {
+  const handleAvatarPress = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        "Permiso necesario",
+        "Necesitamos acceso a tus fotos para elegir la foto de tu perro.",
+      );
+      setMessage("No se pudo abrir la galeria sin permiso.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+    });
+
+    const selectedUri = result.assets?.[0]?.uri;
+
+    if (result.canceled || !selectedUri) {
+      return;
+    }
+
+    setAvatarSource({ uri: selectedUri });
+    setAvatarUri(selectedUri);
     setAvatarReady(true);
     setMessage("Foto de perfil seleccionada.");
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) {
+      return;
+    }
+
     const dogName = name.trim();
+    const cleanBreed = breed.trim();
+    const cleanAge = age.trim();
 
     if (!canSubmit) {
       setMessage("Completa la foto, nombre, sexo, raza, tipo y edad.");
       return;
     }
 
-    addDog({ name: dogName, breed, gender, dogType, age });
-    router.replace("/profile");
+    const payload = new FormData();
+    payload.append("dogName", dogName);
+    payload.append("breed", cleanBreed);
+    payload.append("gender", gender);
+    payload.append("dogType", dogType);
+    payload.append("age", cleanAge);
+
+    if (avatarUri) {
+      const fileName = avatarUri.split("/").pop() ?? `dog-avatar-${Date.now()}.jpg`;
+      const extension = fileName.split(".").pop()?.toLowerCase();
+      const mimeType =
+        extension === "png"
+          ? "image/png"
+          : extension === "webp"
+            ? "image/webp"
+            : "image/jpeg";
+
+      payload.append("avatarImage", {
+        uri: avatarUri,
+        name: fileName,
+        type: mimeType,
+      } as unknown as Blob);
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    try {
+      await api.post("/dogs/register", payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      //todo 之后要删掉addDog
+      addDog({
+        name: dogName,
+        breed: cleanBreed,
+        gender,
+        dogType,
+        age: cleanAge,
+        image: avatarSource,
+      });
+      router.replace("/profile");
+    } catch {
+      setMessage("No hemos podido agregar tu nuevo compañero.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loadingUser || !user) {
@@ -110,7 +194,7 @@ export function DogRegisterScreen() {
             style={[styles.avatarButton, avatarReady && styles.avatarButtonReady]}
             onPress={handleAvatarPress}
           >
-            <Image source={avatarImage} style={styles.avatarImage} contentFit="cover" />
+            <Image source={avatarSource} style={styles.avatarImage} contentFit="cover" />
             <View style={styles.cameraBadge}>
               <Camera size={24} color="#ffffff" strokeWidth={3} />
             </View>
@@ -229,10 +313,16 @@ export function DogRegisterScreen() {
         {message ? <Text selectable style={styles.message}>{message}</Text> : null}
 
         <Pressable
-          style={[styles.primaryButton, !canSubmit && styles.disabledButton]}
+          disabled={!canSubmit || saving}
+          style={[
+            styles.primaryButton,
+            (!canSubmit || saving) && styles.disabledButton,
+          ]}
           onPress={handleSave}
         >
-          <Text style={styles.primaryButtonText}>Completar registro</Text>
+          <Text style={styles.primaryButtonText}>
+            {saving ? "Guardando..." : "Completar registro"}
+          </Text>
           <CheckCircle2 size={22} color="#ffffff" strokeWidth={3} />
         </Pressable>
       </View>

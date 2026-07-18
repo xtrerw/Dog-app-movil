@@ -29,6 +29,14 @@
       "@maplibre/maplibre-react-native",
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Dogo Dogo necesita acceder a tus fotos para elegir la foto de tu perro.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Dogo Dogo necesita tu ubicacion para registrar la ruta de carrera."
