@@ -1,7 +1,20 @@
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { Activity, ChevronRight, LogIn, Plus } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Activity,
+  ChevronRight,
+  LogIn,
+  Plus,
+} from "lucide-react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { useAuth } from "@/src/context/auth-context";
 import { useDogs } from "@/src/context/dog-context";
@@ -14,11 +27,18 @@ const loginRequiredTitle = "Inicia sesi\u00f3n primero";
 const loginRequiredText = "Necesitas iniciar sesi\u00f3n para ver y a\u00f1adir compa\u00f1eros.";
 const loginButtonLabel = "Iniciar sesi\u00f3n";
 const listSubtitle = "Tus compa\u00f1eros activos";
+const listRoutePath = "M2 16 C55 2 92 2 143 16 C195 30 231 30 283 16";
+const listWavePath =
+  "M0 76 L0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40 L390 76 Z";
+const listWaveStrokePath =
+  "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
 
 export function DogListScreen() {
+  const { width } = useWindowDimensions();
   const { dogs } = useDogs();
   const { user, loadingUser } = useAuth();
   const isLoggedIn = Boolean(user);
+  const waveWidth = Math.max(width + 18, 390);
 
   if (loadingUser || !isLoggedIn) {
     return (
@@ -57,24 +77,68 @@ export function DogListScreen() {
       <View style={styles.topArea}>
         <Link href="/dogs/register" asChild>
           <Pressable accessibilityRole="button" style={styles.addButton}>
+
             <View style={styles.addIcon}>
-              <Plus size={26} color="#ffffff" strokeWidth={3} />
+              <Plus size={28} color="#ffffff" strokeWidth={3} />
             </View>
             <Text style={styles.addButtonText}>{addCompanionLabel}</Text>
+            <View style={styles.addArrow}>
+              <ChevronRight size={22} color="#171717" strokeWidth={3} />
+            </View>
           </Pressable>
         </Link>
       </View>
 
       <View style={styles.listSurface}>
+        <Svg
+          pointerEvents="none"
+          width={waveWidth}
+          height={76}
+          viewBox="0 0 390 76"
+          preserveAspectRatio="none"
+          style={styles.waveSvg}
+        >
+          <Path d={listWavePath} fill="#ffffff" />
+          <Path
+            d={listWaveStrokePath}
+            fill="none"
+            stroke="#171717"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={4}
+          />
+        </Svg>
+
         <View style={styles.sectionHeader}>
           <View style={styles.sectionCopy}>
-            <Text style={styles.sectionTitle}>Lista de perros</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.sectionTitle}>Lista de perros</Text>
+              <View style={styles.sectionCountPill}>
+                <Text style={styles.sectionCount}>{dogs.length}</Text>
+              </View>
+            </View>
             <Text style={styles.sectionSubtitle}>{listSubtitle}</Text>
           </View>
-          <View style={styles.sectionCountPill}>
-            <Text style={styles.sectionCount}>{dogs.length}</Text>
-          </View>
         </View>
+
+        <Svg
+          pointerEvents="none"
+          width="100%"
+          height={28}
+          viewBox="0 0 285 28"
+          preserveAspectRatio="none"
+          style={styles.listRouteSvg}
+        >
+          <Path
+            d={listRoutePath}
+            fill="none"
+            stroke="#2463ff"
+            strokeLinecap="round"
+            strokeWidth={4}
+          />
+          <Circle cx={18} cy={13} fill="#ff4a18" r={5} />
+          <Circle cx={267} cy={13} fill="#ffd34f" r={5} />
+        </Svg>
 
         <View style={styles.dogList}>
           {dogs.map((dog) => (
@@ -84,7 +148,13 @@ export function DogListScreen() {
               key={dog.id}
             >
               <Pressable style={styles.dogCard}>
-                <Image source={dog.image} style={styles.dogImage} contentFit="cover" />
+                <View style={styles.imageFrame}>
+                  <Image
+                    source={dog.image}
+                    style={styles.dogImage}
+                    contentFit="cover"
+                  />
+                </View>
 
                 <View style={styles.dogInfo}>
                   <View style={styles.nameRow}>
@@ -177,29 +247,33 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    backgroundColor: "#f4f4f2",
+    backgroundColor: "#ffffff",
   },
   topArea: {
-    gap: 18,
-    padding: 16,
-    paddingBottom: 22,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 70,
     backgroundColor: "#ffc107",
   },
   addButton: {
-    minHeight: 146,
+    position: "relative",
+    minHeight: 112,
+    overflow: "hidden",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: 14,
     borderWidth: 4,
     borderColor: "#171717",
-    borderRadius: 28,
-    padding: 18,
-    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    padding: 16,
+    paddingRight: 12,
+    backgroundColor: "#fffdf8",
     boxShadow: "7px 7px 0 #2463ff",
   },
+
   addIcon: {
-    width: 76,
-    height: 76,
+    width: 64,
+    height: 64,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 4,
@@ -209,35 +283,51 @@ const styles = StyleSheet.create({
     boxShadow: "4px 4px 0 #171717",
   },
   addButtonText: {
+    flex: 1,
     color: "#171717",
     fontFamily: fonts.bold,
-    fontSize: 25,
-    lineHeight: 29,
-    textAlign: "center",
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  addArrow: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ffd34f",
   },
   listSurface: {
+    position: "relative",
     flexGrow: 1,
-    gap: 18,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: 16,
-    paddingTop: 22,
-    paddingBottom: 36,
+    gap: 14,
+    paddingHorizontal: 18,
+    paddingTop: 42,
+    paddingBottom: 38,
     backgroundColor: "#ffffff",
   },
+  waveSvg: {
+    position: "absolute",
+    top: -66,
+    left: -9,
+  },
   sectionHeader: {
-    minHeight: 60,
+    minHeight: 56,
+    justifyContent: "center",
+  },
+  sectionCopy: {
+    gap: 4,
+  },
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  sectionCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
   sectionTitle: {
+    flex: 1,
     color: "#171717",
     fontFamily: fonts.bold,
     fontSize: 28,
@@ -250,12 +340,14 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   sectionCountPill: {
-    minWidth: 50,
+    minWidth: 48,
     minHeight: 38,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
     borderRadius: 999,
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     backgroundColor: "#fff3bf",
   },
   sectionCount: {
@@ -264,27 +356,37 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
+  listRouteSvg: {
+    marginBottom: 2,
+  },
   dogList: {
     gap: 14,
   },
   dogCard: {
-    minHeight: 118,
+    minHeight: 106,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderWidth: 1,
-    borderColor: "#ece6dd",
-    borderRadius: 18,
-    padding: 12,
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 16,
+    padding: 11,
+    backgroundColor: "#fffaf4",
+    boxShadow: "4px 5px 0 rgba(23, 23, 23, 0.14)",
+  },
+  imageFrame: {
+    width: 72,
+    height: 72,
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 16,
+    padding: 3,
     backgroundColor: "#ffffff",
-    boxShadow: "0 8px 18px rgba(23, 23, 23, 0.08)",
   },
   dogImage: {
-    width: 76,
-    height: 76,
-    borderWidth: 1,
-    borderColor: "#ece6dd",
-    borderRadius: 16,
+    width: "100%",
+    height: "100%",
+    borderRadius: 11,
     backgroundColor: "#fff8f6",
   },
   dogInfo: {
@@ -305,10 +407,12 @@ const styles = StyleSheet.create({
     lineHeight: 25,
   },
   goalPill: {
-    minHeight: 28,
+    minHeight: 27,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+    borderWidth: 1,
+    borderColor: "#b6dec9",
     borderRadius: 999,
     paddingHorizontal: 9,
     backgroundColor: "#dcf4e7",
@@ -332,11 +436,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   chevronBox: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
     borderRadius: 999,
-    backgroundColor: "#f7f4ef",
+    backgroundColor: "#ffd34f",
   },
 });
