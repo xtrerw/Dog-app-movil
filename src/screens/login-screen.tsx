@@ -1,7 +1,6 @@
 //react native
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,8 +12,7 @@ import {
 } from "react-native";
 //authentic
 import { useAuth } from "@/src/context/auth-context";
-import { GOOGLE_CLIENT_ID, api } from "@/src/lib/api";
-import {GoogleSignin,isSuccessResponse,} from "@react-native-google-signin/google-signin";
+import { api } from "@/src/lib/api";
 //router
 import { router } from "expo-router";
 //font
@@ -24,10 +22,6 @@ const REQUEST_CODE_ENDPOINT = "/auth/email-code/request";
 const VERIFY_CODE_ENDPOINT = "/auth/email-code/verify";
 const CODE_LENGTH = 4;
 
-GoogleSignin.configure({
-  webClientId: GOOGLE_CLIENT_ID,
-});
-
 export function LoginScreen() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState("");
@@ -36,14 +30,12 @@ export function LoginScreen() {
   const [countdown, setCountdown] = useState(0);
   const [sendingCode, setSendingCode] = useState(false);
   const [verifyingCode, setVerifyingCode] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<"error" | "success">(
     "error",
   );
   const codeInputRef = useRef<TextInput>(null);
 
-  const ICON_GOOGLE = require("../../assets/images/icons-google.webp");
   const normalizedEmail = useMemo(() => email.trim().toLowerCase(), [email]);
   const codeDigits = useMemo(
     () => Array.from({ length: CODE_LENGTH }, (_, index) => code[index] ?? ""),
@@ -57,6 +49,7 @@ export function LoginScreen() {
     setMessage("");
     setMessageTone("error");
   };
+
   useEffect(() => {
     if (countdown <= 0) {
       return;
@@ -122,45 +115,14 @@ export function LoginScreen() {
         refreshToken: res.data.data.TB_REFRESH,
         user: res.data.data.user,
       });
-      //清空信息
-      resetLoginForm();
-      //router a perfil 
-      router.replace("/account")
-
-    } catch {
-      showMessage("El codigo no es correcto o ha caducado.");
-    } finally {
-      setVerifyingCode(false);
-    }
-  };
-
-  const handleGooglePress = async () => {
-    setGoogleLoading(true);
-    setMessage("");
-
-    try {
-      const googleResponse = await GoogleSignin.signIn();
-
-      if (!isSuccessResponse(googleResponse)) {
-        return;
-      }
-
-      const idToken = googleResponse.data.idToken;
-      const res = await api.post("/auth/google/verify", { idToken });
-      //guardar user y token de google
-      await signIn({
-        accessToken: res.data.accessToken,
-        refreshToken: res.data.refreshToken,
-        user: res.data.user,
-      });
-      //清空信息
+      //limpiar informacion
       resetLoginForm();
       //router a perfil
       router.replace("/account");
     } catch {
-      showMessage("No hemos podido entrar con Google.");
+      showMessage("El codigo no es correcto o ha caducado.");
     } finally {
-      setGoogleLoading(false);
+      setVerifyingCode(false);
     }
   };
 
@@ -190,13 +152,9 @@ export function LoginScreen() {
           <View style={styles.decorCorner} />
 
           <Text style={styles.eyebrow}>Zona privada</Text>
-          
-            {codeSent? 
-            (<Text style={styles.title}>Bienvenido</Text>):
-            (<Text style={styles.title}>Iniciar sesion</Text>)
-          }
-            
-            
+          <Text style={styles.title}>
+            {codeSent ? "Bienvenido" : "Iniciar sesion"}
+          </Text>
 
           <View style={styles.form}>
             {!codeSent ? (
@@ -308,20 +266,6 @@ export function LoginScreen() {
                 </Pressable>
               </View>
             ) : null}
-
-            {codeSent? null:(<Pressable
-              disabled={googleLoading}
-              style={[
-                styles.googleButton,
-                googleLoading && styles.disabledButton,
-              ]}
-              onPress={handleGooglePress}
-            >
-              <Image source={ICON_GOOGLE} style={styles.iconGoogle} />
-              <Text style={styles.googleButtonText}>
-                {googleLoading ? "Conectando..." : "Continuar con Google"}
-              </Text>
-            </Pressable>)}
           </View>
         </View>
       </ScrollView>
@@ -493,27 +437,5 @@ const styles = StyleSheet.create({
   mutedText: {
     color: "#75694f",
     textDecorationLine: "none",
-  },
-  googleButton: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    backgroundColor: "#ffffff",
-    boxShadow: "4px 4px 0 #171717",
-  },
-  iconGoogle: {
-    width: 25,
-    height: 25,
-    margin: 10,
-  },
-  googleButtonText: {
-    color: "#171717",
-    fontFamily: fonts.bold,
-    fontSize: 15,
   },
 });

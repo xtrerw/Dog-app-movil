@@ -1,5 +1,5 @@
-import { ProfileScreen } from "@/src/screens/profile-screen";
+import { DogListScreen } from "@/src/screens/dog-list-screen";
 
 export default function ProfileRoute() {
-  return <ProfileScreen />;
+  return <DogListScreen />;
 }

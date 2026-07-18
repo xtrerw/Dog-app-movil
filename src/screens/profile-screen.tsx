@@ -1,69 +1,55 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useDogs } from "@/src/context/dog-context";
 import { fonts } from "@/src/theme/fonts";
 
-const dogImage = require("@/assets/images/bg-home.webp");
-
-const metrics = [
-  {
-    label: "Distancia mensual",
-    value: "124.5",
-    unit: "km",
-    detail: "85% del objetivo mensual",
-    color: "#ff4a18",
-    badge: "KM",
-  },
-  {
-    label: "Velocidad media",
-    value: "5.2",
-    unit: "km/h",
-    detail: "Ritmo tranquilo",
-    color: "#2463ff",
-    badge: "VEL",
-  },
-];
-
 export function ProfileScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { getDogById } = useDogs();
+  const dog = getDogById(id);
+  const goalPercent = `${dog.monthlyGoalPercent}%`;
+  const progressWidth = `${dog.monthlyGoalPercent}%` as `${number}%`;
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.container}
     >
+      <Stack.Screen options={{ title: dog.name }} />
+
       <View style={styles.identityCard}>
         <View style={styles.imageFrame}>
-          <Image source={dogImage} style={styles.image} contentFit="contain" />
+          <Image source={dog.image} style={styles.image} contentFit="contain" />
           <View style={styles.imageLabel}>
-            <Text style={styles.imageLabelText}>COCO</Text>
+            <Text style={styles.imageLabelText}>{dog.name.toUpperCase()}</Text>
           </View>
           <View style={styles.runBadge}>
-            <Text style={styles.runBadgeText}>RUN</Text>
+            <Text style={styles.runBadgeText}>{dog.tag}</Text>
           </View>
         </View>
 
         <View style={styles.profileText}>
           <Text style={styles.eyebrow}>Perfil destacado</Text>
-          <Text style={styles.name}>Coco</Text>
-          <Text style={styles.description}>Aventurera activa - 3 anos</Text>
+          <Text style={styles.name}>{dog.name}</Text>
+          <Text style={styles.description}>{dog.description}</Text>
         </View>
       </View>
 
       <View style={styles.goalCard}>
         <View style={styles.goalHeader}>
           <Text style={styles.goalTitle}>Objetivo mensual</Text>
-          <Text style={styles.goalPercent}>85%</Text>
+          <Text style={styles.goalPercent}>{goalPercent}</Text>
         </View>
         <View style={styles.progressTrack}>
-          <View style={styles.progressFill} />
+          <View style={[styles.progressFill, { width: progressWidth }]} />
         </View>
-        <Text style={styles.goalCopy}>
-          Coco ya tiene casi completo el objetivo de actividad.
-        </Text>
+        <Text style={styles.goalCopy}>{dog.goalCopy}</Text>
       </View>
 
       <View style={styles.metricGrid}>
-        {metrics.map((metric) => (
+        {dog.metrics.map((metric) => (
           <View style={styles.metricCard} key={metric.label}>
             <View style={[styles.metricIcon, { backgroundColor: metric.color }]}>
               <Text style={styles.metricIconText}>{metric.badge}</Text>
@@ -82,7 +68,7 @@ export function ProfileScreen() {
 
       <View style={styles.routePreview}>
         <Text style={styles.routeEyebrow}>Ruta favorita</Text>
-        <Text style={styles.routeTitle}>Parque del Oeste</Text>
+        <Text style={styles.routeTitle}>{dog.favoriteRoute}</Text>
         <View style={styles.favoriteRoutePreview}>
           <View style={styles.routeGlow} />
           <View style={styles.routeStroke} />
@@ -230,7 +216,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff8f6",
   },
   progressFill: {
-    width: "85%",
     height: "100%",
     borderRadius: 999,
     backgroundColor: "#ff4a18",

@@ -1,5 +1,6 @@
-import { Tabs } from "expo-router";
-import { FlagTriangleRight, PawPrint, User } from "lucide-react-native";
+import { Link, Tabs } from "expo-router";
+import { Cog, FlagTriangleRight, PawPrint, User } from "lucide-react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { fonts } from "@/src/theme/fonts";
 
@@ -56,6 +57,18 @@ export default function TabLayout() {
         options={{
           title: "Mi Cuenta",
           tabBarLabel: "Mi Cuenta",
+          headerRight: () => (
+            <Link href="/account-settings" asChild>
+              <Pressable
+                accessibilityLabel="Ajustes"
+                accessibilityRole="button"
+                hitSlop={8}
+                style={styles.headerSettingsButton}
+              >
+                <Cog size={18} color="#171717" strokeWidth={3} />
+              </Pressable>
+            </Link>
+          ),
           tabBarIcon: ({ color, size }) => (
             <User size={size} color={color} />
           ),
@@ -71,3 +84,18 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  headerSettingsButton: {
+    width: 34,
+    height: 34,
+    marginRight: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ffffff",
+    boxShadow: "2px 2px 0 #171717",
+  },
+});

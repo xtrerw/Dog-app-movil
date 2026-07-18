@@ -4,6 +4,7 @@ import { useFonts } from "expo-font";
 
 //auth
 import { AuthProvider } from "@/src/context/auth-context";
+import { DogProvider } from "@/src/context/dog-context";
 import { fonts } from "@/src/theme/fonts";
 
 export default function RootLayout() {
@@ -16,27 +17,41 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <>
-        <Stack
-          screenOptions={{
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: "#ffc107" },
-            headerTitleStyle: {
-              color: "#171717",
-              fontFamily: fonts.bold,
-            },
-            contentStyle: { backgroundColor: "#ffc107" },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="privacy" options={{ title: "Privacidad" }} />
-          <Stack.Screen name="terms" options={{ title: "Condiciones" }} />
-          <Stack.Screen name="help" options={{ title: "Ayuda" }} />
-          <Stack.Screen name="+not-found" options={{ title: "No encontrada" }} />
-        </Stack>
-        <StatusBar style="auto" />
-      </>
+      <DogProvider>
+        <>
+          <Stack
+            screenOptions={{
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: "#ffc107" },
+              headerTitleStyle: {
+                color: "#171717",
+                fontFamily: fonts.bold,
+              },
+              contentStyle: { backgroundColor: "#ffc107" },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="privacy" options={{ title: "Privacidad" }} />
+            <Stack.Screen name="terms" options={{ title: "Condiciones" }} />
+            <Stack.Screen name="help" options={{ title: "Ayuda" }} />
+            <Stack.Screen
+              name="account-settings"
+              options={{
+                title: "Ajustes",
+                headerStyle: { backgroundColor: "#ffffff" },
+                contentStyle: { backgroundColor: "#ffffff" },
+              }}
+            />
+            <Stack.Screen
+              name="dogs/register"
+              options={{ title: "Registrar perro" }}
+            />
+            <Stack.Screen name="dogs/[id]" options={{ title: "Detalle" }} />
+            <Stack.Screen name="+not-found" options={{ title: "No encontrada" }} />
+          </Stack>
+          <StatusBar style="auto" />
+        </>
+      </DogProvider>
     </AuthProvider>
-    
   );
 }
