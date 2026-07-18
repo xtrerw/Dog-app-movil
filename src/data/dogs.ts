@@ -31,7 +31,8 @@ export type NewDogProfileInput = {
   breed: string;
   gender: string;
   dogType: string;
-  age: string;
+  ageMonths: number;
+  ageLabel?: string;
   image?: ImageSourcePropType;
 };
 
@@ -106,13 +107,26 @@ export const dogProfiles: DogProfile[] = [
   },
 ];
 
+function formatAgeFromMonths(ageMonths: number) {
+  const months = Math.max(0, Math.round(ageMonths));
+
+  if (months <= 0) {
+    return "Edad pendiente";
+  }
+
+  if (months < 12) {
+    return `${months} ${months === 1 ? "mes" : "meses"}`;
+  }
+
+  const years = Math.floor(months / 12);
+  return `${years} ${years === 1 ? "ano" : "anos"}`;
+}
 export function createDogProfile(input: NewDogProfileInput): DogProfile {
   const name = input.name.trim();
   const breed = input.breed.trim() || "Sin raza";
   const gender = input.gender.trim() || "Sin sexo";
   const dogType = input.dogType.trim() || "Tipo pendiente";
-  const ageValue = input.age.trim();
-  const age = ageValue ? `${ageValue} anos` : "Edad pendiente";
+  const age = input.ageLabel?.trim() || formatAgeFromMonths(input.ageMonths);
   const idBase = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

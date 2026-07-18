@@ -28,6 +28,11 @@ import { fonts } from "@/src/theme/fonts";
 
 const avatarImage = require("@/assets/images/bg-home.webp");
 const dogTypes = ["Peque\u00f1o", "Mediano", "Grande"];
+type AgeUnit = "MONTHS" | "YEARS";
+const ageUnitOptions: { label: string; value: AgeUnit }[] = [
+  { label: "Meses", value: "MONTHS" },
+  { label: "A\u00f1os", value: "YEARS" },
+];
 const loginRequiredTitle = "Inicia sesi\u00f3n primero";
 const loginRequiredText = "Necesitas iniciar sesi\u00f3n para a\u00f1adir un compa\u00f1ero.";
 const loginButtonLabel = "Iniciar sesi\u00f3n";
@@ -41,7 +46,8 @@ export function DogRegisterScreen() {
   const { user, loadingUser } = useAuth();
   const [name, setName] = useState("");
   const [breed, setBreed] = useState("");
-  const [age, setAge] = useState("");
+  const [ageValue, setAgeValue] = useState("");
+  const [ageUnit, setAgeUnit] = useState<AgeUnit>("YEARS");
   const [gender, setGender] = useState("");
   const [dogType, setDogType] = useState("");
   const [avatarSource, setAvatarSource] =
@@ -51,12 +57,47 @@ export function DogRegisterScreen() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
+  const ageMonths = useMemo(() => {
+    const numericAge = Number(ageValue);
+
+    if (!Number.isFinite(numericAge) || numericAge <= 0) {
+      return 0;
+    }
+
+    return ageUnit === "YEARS"
+      ? Math.round(numericAge * 12)
+      : Math.round(numericAge);
+  }, [ageUnit, ageValue]);
+
+  const ageLabel = useMemo(() => {
+    const numericAge = Number(ageValue);
+
+    if (!Number.isFinite(numericAge) || numericAge <= 0) {
+      return "";
+    }
+
+    const roundedAge = Math.round(numericAge);
+
+    if (ageUnit === "YEARS") {
+      return `${roundedAge} ${roundedAge === 1 ? "ano" : "anos"}`;
+    }
+
+    return `${roundedAge} ${roundedAge === 1 ? "mes" : "meses"}`;
+  }, [ageUnit, ageValue]);
+
   const progress = useMemo(() => {
-    const fields = [avatarReady, name.trim(), breed.trim(), gender, dogType, age.trim()];
+    const fields = [
+      avatarReady,
+      name.trim(),
+      breed.trim(),
+      gender,
+      dogType,
+      ageMonths > 0,
+    ];
     const completed = fields.filter(Boolean).length;
 
     return Math.round((completed / fields.length) * 100);
-  }, [age, avatarReady, breed, dogType, gender, name]);
+  }, [ageMonths, avatarReady, breed, dogType, gender, name]);
 
   const progressWidth = `${progress}%` as `${number}%`;
   const canSubmit = progress === 100;
@@ -92,6 +133,10 @@ export function DogRegisterScreen() {
     setMessage("Foto de perfil seleccionada.");
   };
 
+  const handleAgeChange = (value: string) => {
+    setAgeValue(value.replace(/\D/g, "").slice(0, 3));
+  };
+
   const handleSave = async () => {
     if (saving) {
       return;
@@ -99,10 +144,13 @@ export function DogRegisterScreen() {
 
     const dogName = name.trim();
     const cleanBreed = breed.trim();
-    const cleanAge = age.trim();
 
     if (!canSubmit) {
-      setMessage("Completa la foto, nombre, sexo, raza, tipo y edad.");
+      setMessage(
+        ageMonths <= 0
+          ? "Introduce una edad valida."
+          : "Completa la foto, nombre, sexo, raza, tipo y edad.",
+      );
       return;
     }
 
@@ -111,7 +159,7 @@ export function DogRegisterScreen() {
     payload.append("breed", cleanBreed);
     payload.append("gender", gender);
     payload.append("dogType", dogType);
-    payload.append("age", cleanAge);
+    payload.append("ageMonths", String(ageMonths));
 
     if (avatarUri) {
       const fileName = avatarUri.split("/").pop() ?? `dog-avatar-${Date.now()}.jpg`;
@@ -137,18 +185,18 @@ export function DogRegisterScreen() {
       await api.post("/dogs/register", payload, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      //todo 之后要删掉addDog
       addDog({
         name: dogName,
         breed: cleanBreed,
         gender,
         dogType,
-        age: cleanAge,
+        ageMonths,
+        ageLabel,
         image: avatarSource,
       });
       router.replace("/profile");
     } catch {
-      setMessage("No hemos podido agregar tu nuevo compañero.");
+      setMessage("No hemos podido agregar tu nuevo compa\u00f1ero.");
     } finally {
       setSaving(false);
     }
@@ -289,14 +337,43 @@ export function DogRegisterScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Edad</Text>
-            <TextInput
-              keyboardType="number-pad"
-              placeholder="3"
-              placeholderTextColor="rgba(117, 105, 79, 0.7)"
-              style={styles.input}
-              value={age}
-              onChangeText={setAge}
-            />
+            <View style={styles.ageRow}>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder="2"
+                placeholderTextColor="rgba(117, 105, 79, 0.7)"
+                style={[styles.input, styles.ageInput]}
+                value={ageValue}
+                onChangeText={handleAgeChange}
+              />
+              <View style={styles.ageUnitRow}>
+                {ageUnitOptions.map((option) => {
+                  const selected = ageUnit === option.value;
+
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      key={option.value}
+                      style={[
+                        styles.ageUnitButton,
+                        selected && styles.selectedAgeUnit,
+                      ]}
+                      onPress={() => setAgeUnit(option.value)}
+                    >
+                      <Text
+                        style={[
+                          styles.ageUnitText,
+                          selected && styles.selectedAgeUnitText,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           </View>
         </View>
 
@@ -443,6 +520,45 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: "#fff8f6",
     boxShadow: "4px 4px 0 #171717",
+  },
+  ageRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 10,
+  },
+  ageInput: {
+    flex: 0.78,
+    minWidth: 86,
+    textAlign: "center",
+  },
+  ageUnitRow: {
+    flex: 1.22,
+    flexDirection: "row",
+    gap: 8,
+  },
+  ageUnitButton: {
+    minHeight: 56,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    backgroundColor: "#ffffff",
+    boxShadow: "4px 4px 0 #2463ff",
+  },
+  selectedAgeUnit: {
+    backgroundColor: "#2463ff",
+  },
+  ageUnitText: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  selectedAgeUnitText: {
+    color: "#ffffff",
   },
   rowFields: {
     gap: 14,
