@@ -130,9 +130,9 @@ const formatPace = (secondsPerKm: number) => {
 const MAP_ATTRIBUTION =
   process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim() ||
   "OpenFreeMap / OpenStreetMap contributors";
-const START_MARKER_IMAGE = require("../../assets/images/inicio.webp");
-const DOG_MARKER_IMAGE = require("../../assets/images/dog-marker-badge.webp");
-const FINISH_MARKER_IMAGE = require("../../assets/images/termina.webp");
+const START_MARKER_IMAGE = require("@/assets/images/inicio.webp");
+const DOG_MARKER_IMAGE = require("@/assets/images/dog-marker-badge.webp");
+const FINISH_MARKER_IMAGE = require("@/assets/images/termina.webp");
 
 export function RunTrackerScreen() {
   const insets = useSafeAreaInsets();

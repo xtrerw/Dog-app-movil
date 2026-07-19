@@ -26,7 +26,7 @@ const sheetWavePath =
   "M0 76 L0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40 L390 76 Z";
 const sheetWaveStrokePath =
   "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
-const ICON_GOOGLE = require("../../assets/images/icons-google.webp");
+const ICON_GOOGLE = require("@/assets/images/icons-google.webp");
 
 export function AccountScreen() {
   const { width } = useWindowDimensions();

@@ -1,4 +1,4 @@
-import { InfoPageScreen } from "@/src/screens/info-page-screen";
+import { InfoPageScreen } from "@/src/screens/user/info-page-screen";
 
 export default function HelpRoute() {
   return <InfoPageScreen pageKey="help" />;

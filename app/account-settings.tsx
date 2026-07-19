@@ -1,4 +1,4 @@
-import { AccountSettingsScreen } from "@/src/screens/account-settings-screen";
+import { AccountSettingsScreen } from "@/src/screens/user/account-settings-screen";
 
 export default function AccountSettingsRoute() {
   return <AccountSettingsScreen />;
