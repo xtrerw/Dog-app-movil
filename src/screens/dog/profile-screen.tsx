@@ -1,12 +1,16 @@
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { ArrowLeft, Check, CircleQuestionMark, Pencil, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type ImageSourcePropType,
 } from "react-native";
@@ -142,6 +146,22 @@ const formatAge = (
   return `${years} ${years === 1 ? "a\u00f1o" : "a\u00f1os"}`;
 };
 
+const toAvatarUpload = (uri: string) => {
+  const fileName = uri.split("/").pop() ?? `dog-avatar-${Date.now()}.jpg`;
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  const mimeType =
+    extension === "png"
+      ? "image/png"
+      : extension === "webp"
+        ? "image/webp"
+        : "image/jpeg";
+
+  return {
+    name: fileName,
+    type: mimeType,
+    uri,
+  } as unknown as Blob;
+};
 const toImageSource = (value: unknown): ImageSourcePropType => {
   if (isRecord(value) && typeof value.uri === "string") {
     return { uri: value.uri };
@@ -282,6 +302,11 @@ export function ProfileScreen() {
   const [dog, setDog] = useState<DogProfile | null>(null);
   const [loadingDog, setLoadingDog] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [editMessage, setEditMessage] = useState("");
 
   const loadDog = useCallback(
     async (signal?: AbortSignal) => {
@@ -327,6 +352,117 @@ export function ProfileScreen() {
     [dogId],
   );
 
+  const handleStartNameEdit = () => {
+    if (!dog) {
+      return;
+    }
+
+    setNameDraft(dog.name);
+    setEditMessage("");
+    setEditingName(true);
+  };
+
+  const handleCancelNameEdit = () => {
+    setNameDraft("");
+    setEditMessage("");
+    setEditingName(false);
+  };
+
+  const handleSaveName = async () => {
+    const nextName = nameDraft.trim();
+
+    if (!dogId || !dog || savingName) {
+      return;
+    }
+
+    if (!nextName) {
+      setEditMessage("Escribe un nombre.");
+      return;
+    }
+
+    setSavingName(true);
+    setEditMessage("");
+
+    try {
+      await api.patch(`/dogs/${encodeURIComponent(dogId)}`, {
+        dogName: nextName,
+      });
+
+      setDog((currentDog) =>
+        currentDog
+          ? {
+              ...currentDog,
+              goalCopy:
+                currentDog.goalCopy ===
+                `${currentDog.name} aun no tiene actividad registrada.`
+                  ? `${nextName} aun no tiene actividad registrada.`
+                  : currentDog.goalCopy,
+              name: nextName,
+            }
+          : currentDog,
+      );
+      setEditingName(false);
+      setNameDraft("");
+    } catch {
+      setEditMessage("No hemos podido actualizar el nombre.");
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleAvatarEdit = async () => {
+    if (!dogId || savingAvatar) {
+      return;
+    }
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        "Permiso necesario",
+        "Necesitamos acceso a tus fotos para cambiar la foto de tu perro.",
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+    });
+
+    const selectedUri = result.assets?.[0]?.uri;
+
+    if (result.canceled || !selectedUri) {
+      return;
+    }
+
+    const payload = new FormData();
+    payload.append("avatarImage", toAvatarUpload(selectedUri));
+
+    setSavingAvatar(true);
+    setEditMessage("");
+
+    try {
+      await api.patch(`/dogs/${encodeURIComponent(dogId)}`, payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setDog((currentDog) =>
+        currentDog
+          ? {
+              ...currentDog,
+              image: { uri: selectedUri },
+            }
+          : currentDog,
+      );
+    } catch {
+      setEditMessage("No hemos podido actualizar la foto.");
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
   useFocusEffect(
     useCallback(() => {
       const controller = new AbortController();
@@ -364,322 +500,599 @@ export function ProfileScreen() {
 
   const goalPercent = `${dog.monthlyGoalPercent}%`;
   const progressWidth = `${dog.monthlyGoalPercent}%` as `${number}%`;
+  const progressHeight = `${Math.max(8, dog.monthlyGoalPercent)}%` as `${number}%`;
+  const primaryMetric = dog.metrics[0];
+  const secondaryMetric = dog.metrics[1] ?? dog.metrics[0];
 
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.container}
     >
-      <Stack.Screen options={{ title: dog.name }} />
+      <Stack.Screen
+        options={{
+          title: dog.name,
+          headerRight: () => (
+            <Link href="/help" asChild>
+              <Pressable
+                accessibilityLabel="Ver ayuda"
+                accessibilityRole="button"
+                hitSlop={10}
+                style={styles.headerHelpButton}
+              >
+                <CircleQuestionMark color="#171717" size={29} strokeWidth={2.7} />
+              </Pressable>
+            </Link>
+          ),
+        }}
+      />
 
-      <View style={styles.identityCard}>
-        <View style={styles.imageFrame}>
-          <Image source={dog.image} style={styles.image} contentFit="contain" />
-          <View style={styles.imageLabel}>
-            <Text style={styles.imageLabelText}>{dog.name.toUpperCase()}</Text>
-          </View>
-          <View style={styles.runBadge}>
-            <Text style={styles.runBadgeText}>{dog.tag}</Text>
-          </View>
-        </View>
+      <View style={styles.heroCard}>
 
-        <View style={styles.profileText}>
-          <Text style={styles.eyebrow}>Creado : {dog.status}</Text>
-          <Text style={styles.name}>{dog.name}</Text>
-          <Text style={styles.description}>{dog.description}</Text>
-        </View>
-      </View>
-
-      <View style={styles.goalCard}>
-        <View style={styles.goalHeader}>
-          <Text style={styles.goalTitle}>Objetivo mensual</Text>
-          <Text style={styles.goalPercent}>{goalPercent}</Text>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: progressWidth }]} />
-        </View>
-        <Text style={styles.goalCopy}>{dog.goalCopy}</Text>
-      </View>
-
-      <View style={styles.metricGrid}>
-        {dog.metrics.map((metric) => (
-          <View style={styles.metricCard} key={metric.label}>
-            <View style={[styles.metricIcon, { backgroundColor: metric.color }]}>
-              <Text style={styles.metricIconText}>{metric.badge}</Text>
+        <View style={styles.heroHeader}>
+          <View style={styles.heroCopy}>
+            <Text selectable style={styles.heroKicker}>Creado : {dog.status}</Text>
+            <View style={styles.heroNameRow}>
+              {editingName ? (
+                <>
+                  <TextInput
+                    autoCapitalize="words"
+                    autoFocus
+                    editable={!savingName}
+                    onChangeText={setNameDraft}
+                    onSubmitEditing={handleSaveName}
+                    returnKeyType="done"
+                    selectTextOnFocus
+                    style={styles.nameInput}
+                    value={nameDraft}
+                  />
+                  <Pressable
+                    accessibilityLabel="Guardar nombre"
+                    accessibilityRole="button"
+                    disabled={savingName}
+                    hitSlop={4}
+                    onPress={handleSaveName}
+                    style={styles.nameSaveButton}
+                  >
+                    {savingName ? (
+                      <ActivityIndicator color="#171717" size="small" />
+                    ) : (
+                      <Check color="#171717" size={15} strokeWidth={3} />
+                    )}
+                  </Pressable>
+                  <Pressable
+                    accessibilityLabel="Cancelar edicion"
+                    accessibilityRole="button"
+                    disabled={savingName}
+                    hitSlop={4}
+                    onPress={handleCancelNameEdit}
+                    style={styles.nameCancelButton}
+                  >
+                    <X color="#ffffff" size={15} strokeWidth={3} />
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text selectable style={styles.heroTitle} numberOfLines={2}>
+                    {dog.name}
+                  </Text>
+                  <Pressable
+                    accessibilityLabel="Editar nombre"
+                    accessibilityRole="button"
+                    hitSlop={4}
+                    onPress={handleStartNameEdit}
+                    style={styles.nameEditButton}
+                  >
+                    <Pencil color="#171717" size={12} strokeWidth={3} />
+                  </Pressable>
+                </>
+              )}
             </View>
-            <Text style={styles.metricLabel}>{metric.label}</Text>
-            <View style={styles.metricValueRow}>
-              <Text style={[styles.metricValue, { color: metric.color }]}>
-                {metric.value}
+            <Text selectable style={styles.heroDescription} numberOfLines={3}>
+              {dog.description}
+            </Text>
+          </View>
+
+          <View style={styles.heroImageShell}>
+            <View style={styles.heroImageClip}>
+              <Image source={dog.image} style={styles.heroImage} contentFit="cover" />
+            </View>
+            <Pressable
+              accessibilityLabel="Editar foto"
+              accessibilityRole="button"
+              disabled={savingAvatar}
+              hitSlop={3}
+              onPress={handleAvatarEdit}
+              style={styles.avatarEditButton}
+            >
+              {savingAvatar ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <Pencil color="#ffffff" size={14} strokeWidth={3} />
+              )}
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.heroFooter}>
+          <Link href="/profile" asChild>
+            <Pressable accessibilityRole="button" style={styles.heroAction}>
+              <ArrowLeft color="#ffffff" size={21} strokeWidth={3} />
+            </Pressable>
+          </Link>
+          <View style={styles.heroBreedPill}>
+            <Text selectable style={styles.heroBreedLabel}>Raza</Text>
+            <Text selectable style={styles.heroBreedValue} numberOfLines={1}>
+              {dog.breed}
+            </Text>
+          </View>
+        </View>
+
+        {editMessage ? (
+          <Text selectable style={styles.editMessage}>
+            {editMessage}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.statRow}>
+        <View style={[styles.statCard, styles.statCardWarm]}>
+          <Text style={styles.statLabel}>Edad</Text>
+          <Text
+            selectable
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+            numberOfLines={2}
+            style={styles.statValue}
+          >
+            {dog.age}
+          </Text>
+        </View>
+
+        <View style={[styles.statCard, styles.statCardCool]}>
+          <Text style={styles.statLabel}>Tipo</Text>
+          <Text
+            selectable
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+            numberOfLines={2}
+            style={styles.statValue}
+          >
+            {dog.dogType}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.progressCard}>
+        <View style={styles.progressHeader}>
+          <Text style={styles.progressTitle}>Progreso mensual</Text>
+          <Text selectable style={styles.progressPercent}>{goalPercent}</Text>
+        </View>
+
+        <View style={styles.goalTrack}>
+          <View style={[styles.goalFill, { width: progressWidth }]} />
+        </View>
+
+        <View style={styles.performancePanel}>
+          <View style={styles.performanceBars}>
+            <View style={styles.performanceColumn}>
+              <View style={styles.barWell}>
+                <View
+                  style={[
+                    styles.barFill,
+                    styles.barFillOrange,
+                    { height: progressHeight },
+                  ]}
+                />
+              </View>
+              <Text style={styles.barLabel}>Objetivo</Text>
+              <Text selectable style={styles.barValue}>{goalPercent}</Text>
+            </View>
+
+            <View style={styles.performanceColumn}>
+              <View style={styles.barWell}>
+                <View style={[styles.barFill, styles.barFillBlue, { height: "64%" }]} />
+              </View>
+              <Text style={styles.barLabel} numberOfLines={1}>{primaryMetric.label}</Text>
+              <Text selectable style={styles.barValue} numberOfLines={1}>
+                {primaryMetric.value} {primaryMetric.unit}
               </Text>
-              <Text style={styles.metricUnit}>{metric.unit}</Text>
             </View>
-            <Text style={styles.metricDetail}>{metric.detail}</Text>
+
+            <View style={styles.performanceColumn}>
+              <View style={styles.barWell}>
+                <View style={[styles.barFill, styles.barFillGray, { height: "44%" }]} />
+              </View>
+              <Text style={styles.barLabel} numberOfLines={1}>{secondaryMetric.label}</Text>
+              <Text selectable style={styles.barValue} numberOfLines={1}>
+                {secondaryMetric.value} {secondaryMetric.unit}
+              </Text>
+            </View>
           </View>
-        ))}
+
+          <Text selectable style={styles.goalCopy}>{dog.goalCopy}</Text>
+        </View>
       </View>
 
       <View style={styles.routePreview}>
         <Text style={styles.routeEyebrow}>Ruta favorita</Text>
-        <Text style={styles.routeTitle}>{dog.favoriteRoute}</Text>
+        <Text selectable style={styles.routeTitle} numberOfLines={2}>
+          {dog.favoriteRoute}
+        </Text>
         <View style={styles.favoriteRoutePreview}>
-          <View style={styles.routeGlow} />
           <View style={styles.routeStroke} />
+          <View style={styles.routeDotStart} />
+          <View style={styles.routeDotEnd} />
         </View>
       </View>
-
-      <Link href="/help" asChild>
-        <Pressable style={styles.helpButton}>
-          <Text style={styles.helpButtonText}>Ver ayuda</Text>
-        </Pressable>
-      </Link>
     </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
-    gap: 18,
+    gap: 14,
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 34,
     backgroundColor: "#ffc107",
   },
-  identityCard: {
-    gap: 18,
-    alignItems: "center",
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 8,
-    padding: 16,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
-  },
-  imageFrame: {
-    width: "100%",
-    height: 270,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 32,
-    padding: 12,
-    backgroundColor: "#fff8f6",
-    boxShadow: "6px 6px 0 #ffd34f",
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-    borderWidth: 3,
-    borderColor: "#ffd34f",
-    borderRadius: 18,
-    backgroundColor: "#ffffff",
-  },
-  imageLabel: {
-    position: "absolute",
-    left: 28,
-    bottom: 18,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: "#ffffff",
-    boxShadow: "2px 2px 0 #171717",
-  },
-  imageLabelText: {
-    color: "#171717",
-    fontFamily: fonts.bold,
-    fontSize: 12,
-  },
-  runBadge: {
-    position: "absolute",
-    right: -8,
-    bottom: -10,
-    width: 64,
-    height: 64,
+  headerHelpButton: {
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
-    borderColor: "#ffffff",
-    borderRadius: 999,
-    backgroundColor: "#ff4a18",
-    boxShadow: "4px 4px 0 #2463ff",
   },
-  runBadgeText: {
-    color: "#ffffff",
-    fontFamily: fonts.bold,
-    fontSize: 13,
+  heroCard: {
+    gap: 18,
+    minHeight: 268,
+    overflow: "hidden",
+    borderWidth: 4,
+    borderColor: "#171717",
+    borderRadius: 28,
+    padding: 18,
+    backgroundColor: "#2463ff",
+    boxShadow: "7px 7px 0 #ff4a18",
   },
-  profileText: {
+
+  heroHeader: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
+    paddingTop: 16,
   },
-  eyebrow: {
-    color: "#2463ff",
+  heroCopy: {
+    flex: 1,
+    gap: 8,
+    paddingRight: 2,
+  },
+  heroKicker: {
+    color: "#ffd34f",
     fontFamily: fonts.bold,
     fontSize: 12,
     letterSpacing: 0,
     textTransform: "uppercase",
   },
-  name: {
-    color: "#ff4a18",
-    fontFamily: fonts.bold,
-    fontSize: 56,
-    lineHeight: 58,
-  },
-  description: {
-    color: "#2463ff",
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    textAlign: "center",
-    textTransform: "uppercase",
-  },
-  goalCard: {
-    gap: 12,
-    borderWidth: 4,
-    borderColor: "#ff4a18",
-    borderRadius: 28,
-    padding: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #ff4a18",
-  },
-  goalHeader: {
+  heroNameRow: {
+    minHeight: 42,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    gap: 12,
+    gap: 6,
   },
-  goalTitle: {
-    flex: 1,
-    color: "#75694f",
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    textTransform: "uppercase",
-  },
-  goalPercent: {
-    color: "#ff4a18",
+  heroTitle: {
+    maxWidth: "82%",
+    flexShrink: 1,
+    color: "#ffffff",
     fontFamily: fonts.bold,
     fontSize: 34,
-    fontVariant: ["tabular-nums"],
+    lineHeight: 37,
   },
-  progressTrack: {
-    height: 18,
-    overflow: "hidden",
-    borderWidth: 3,
-    borderColor: "#ff4a18",
-    borderRadius: 999,
-    backgroundColor: "#fff8f6",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 999,
-    backgroundColor: "#ff4a18",
-  },
-  goalCopy: {
-    color: "#ff4a18",
-    fontFamily: fonts.bold,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  metricGrid: {
-    gap: 14,
-  },
-  metricCard: {
-    gap: 10,
-    minHeight: 170,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 28,
-    padding: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
-  },
-  metricIcon: {
-    width: 56,
-    height: 56,
+  nameEditButton: {
+    width: 25,
+    height: 25,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
     borderColor: "#171717",
     borderRadius: 999,
+    backgroundColor: "#ffd34f",
   },
-  metricIconText: {
+  nameInput: {
+    flex: 1,
+    minHeight: 40,
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: "#ffffff",
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 22,
+  },
+  nameSaveButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ffd34f",
+  },
+  nameCancelButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#ffffff",
+    borderRadius: 999,
+    backgroundColor: "#171717",
+  },
+  heroDescription: {
+    color: "#ffffff",
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  heroImageShell: {
+    width: 126,
+    height: 126,
+    overflow: "visible",
+    borderRadius: 32,
+    boxShadow: "4px 4px 0 #171717",
+  },
+  heroImageClip: {
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+    borderWidth: 4,
+    borderColor: "#ffd34f",
+    borderRadius: 32,
+    backgroundColor: "#fff8f6",
+  },
+  heroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  avatarEditButton: {
+    position: "absolute",
+    right: -7,
+    bottom: -7,
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ff4a18",
+    boxShadow: "2px 2px 0 #171717",
+  },
+  heroFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  editMessage: {
     color: "#ffffff",
     fontFamily: fonts.bold,
-    fontSize: 13,
+    fontSize: 12,
+    lineHeight: 16,
   },
-  metricLabel: {
-    color: "#75694f",
+  heroAction: {
+    width: 50,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: "#171717",
+  },
+  heroBreedPill: {
+    flex: 1,
+    gap: 2,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+  },
+  heroBreedLabel: {
+    color: "#ffd34f",
     fontFamily: fonts.bold,
-    fontSize: 13,
+    fontSize: 11,
     textTransform: "uppercase",
   },
-  metricValueRow: {
+  heroBreedValue: {
+    color: "#ffffff",
+    fontFamily: fonts.bold,
+    fontSize: 15,
+  },
+  statRow: {
     flexDirection: "row",
-    alignItems: "baseline",
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    minHeight: 108,
     gap: 8,
-  },
-  metricValue: {
-    fontFamily: fonts.bold,
-    fontSize: 46,
-    lineHeight: 48,
-    fontVariant: ["tabular-nums"],
-  },
-  metricUnit: {
-    color: "#2463ff",
-    fontFamily: fonts.bold,
-    fontSize: 19,
-  },
-  metricDetail: {
-    color: "#4f4633",
-    fontFamily: fonts.bold,
-    fontSize: 14,
-  },
-  routePreview: {
-    gap: 10,
     borderWidth: 4,
-    borderColor: "#7b6400",
-    borderRadius: 28,
-    padding: 18,
+    borderColor: "#171717",
+    borderRadius: 22,
+    padding: 15,
+    boxShadow: "5px 5px 0 #171717",
+  },
+  statCardWarm: {
     backgroundColor: "#fff8f6",
+  },
+  statCardCool: {
+    backgroundColor: "#ffffff",
+  },
+  statLabel: {
+    color: "#8a7a62",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    textTransform: "uppercase",
+  },
+  statValue: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 25,
+    lineHeight: 29,
+  },
+  progressCard: {
+    gap: 13,
+    borderWidth: 4,
+    borderColor: "#171717",
+    borderRadius: 26,
+    padding: 16,
+    backgroundColor: "#ffffff",
     boxShadow: "7px 7px 0 #2463ff",
   },
-  routeEyebrow: {
+  progressHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  progressTitle: {
+    flex: 1,
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 17,
+  },
+  progressPercent: {
+    color: "#ff4a18",
+    fontFamily: fonts.bold,
+    fontSize: 26,
+    fontVariant: ["tabular-nums"],
+  },
+  goalTrack: {
+    height: 12,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "#ececec",
+  },
+  goalFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: "#ff4a18",
+  },
+  performancePanel: {
+    gap: 14,
+    borderRadius: 20,
+    padding: 12,
+    backgroundColor: "#fff8f6",
+  },
+  performanceBars: {
+    minHeight: 120,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 10,
+  },
+  performanceColumn: {
+    flex: 1,
+    alignItems: "center",
+    gap: 7,
+  },
+  barWell: {
+    width: "100%",
+    height: 68,
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderRadius: 12,
+    backgroundColor: "#e6e6e6",
+  },
+  barFill: {
+    width: "100%",
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+  },
+  barFillOrange: {
+    backgroundColor: "#ff4a18",
+  },
+  barFillBlue: {
+    backgroundColor: "#2463ff",
+  },
+  barFillGray: {
+    backgroundColor: "#ffd34f",
+  },
+  barLabel: {
+    maxWidth: "100%",
     color: "#75694f",
     fontFamily: fonts.bold,
+    fontSize: 10,
+    textAlign: "center",
+  },
+  barValue: {
+    maxWidth: "100%",
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
+  goalCopy: {
+    color: "#4f4633",
+    fontFamily: fonts.regular,
     fontSize: 13,
+    lineHeight: 18,
+  },
+  routePreview: {
+    gap: 11,
+    borderWidth: 4,
+    borderColor: "#171717",
+    borderRadius: 26,
+    padding: 16,
+    backgroundColor: "#fff8f6",
+    boxShadow: "7px 7px 0 #ff4a18",
+  },
+  routeEyebrow: {
+    color: "#8a7a62",
+    fontFamily: fonts.bold,
+    fontSize: 12,
     textTransform: "uppercase",
   },
   routeTitle: {
-    color: "#7b6400",
+    color: "#171717",
     fontFamily: fonts.bold,
-    fontSize: 26,
-    lineHeight: 29,
+    fontSize: 24,
+    lineHeight: 28,
   },
   favoriteRoutePreview: {
-    height: 94,
+    height: 78,
     justifyContent: "center",
     overflow: "hidden",
-    borderWidth: 3,
-    borderColor: "#7b6400",
-    borderRadius: 28,
+    borderRadius: 22,
     backgroundColor: "#ffffff",
-  },
-  routeGlow: {
-    position: "absolute",
-    left: 20,
-    bottom: -6,
-    width: 140,
-    height: 44,
-    borderRadius: 999,
-    backgroundColor: "rgba(173, 44, 0, 0.28)",
   },
   routeStroke: {
     alignSelf: "center",
     width: "72%",
-    height: 12,
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: "#2463ff",
+    transform: [{ rotate: "-5deg" }],
+  },
+  routeDotStart: {
+    position: "absolute",
+    left: 42,
+    bottom: 23,
+    width: 16,
+    height: 16,
+    borderWidth: 3,
+    borderColor: "#ffffff",
     borderRadius: 999,
     backgroundColor: "#ff4a18",
-    boxShadow: "0 0 0 4px rgba(255, 255, 255, 0.65)",
-    transform: [{ rotate: "-5deg" }],
+  },
+  routeDotEnd: {
+    position: "absolute",
+    right: 44,
+    top: 23,
+    width: 16,
+    height: 16,
+    borderWidth: 3,
+    borderColor: "#ffffff",
+    borderRadius: 999,
+    backgroundColor: "#171717",
   },
   statusCard: {
     minHeight: 220,
@@ -688,10 +1101,10 @@ const styles = StyleSheet.create({
     gap: 14,
     borderWidth: 4,
     borderColor: "#171717",
-    borderRadius: 8,
+    borderRadius: 26,
     padding: 18,
     backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
+    boxShadow: "5px 5px 0 #171717",
   },
   statusTitle: {
     color: "#171717",
@@ -704,30 +1117,13 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
     borderRadius: 999,
     paddingHorizontal: 18,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 6px 0 #2463ff",
+    backgroundColor: "#171717",
   },
   secondaryButtonText: {
     color: "#ffffff",
     fontFamily: fonts.bold,
     fontSize: 16,
-  },
-  helpButton: {
-    alignItems: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 999,
-    paddingVertical: 16,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 7px 0 #2463ff",
-  },
-  helpButtonText: {
-    color: "#ffffff",
-    fontFamily: fonts.bold,
-    fontSize: 18,
   },
 });
