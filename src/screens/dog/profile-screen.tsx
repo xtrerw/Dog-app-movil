@@ -51,6 +51,42 @@ const readText = (value: unknown) => {
   return typeof value === "string" ? value.trim() : "";
 };
 
+const parseDateParts = (value: unknown) => {
+  const text = readText(value);
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(month) ||
+    !Number.isFinite(day)
+  ) {
+    return null;
+  }
+
+  return { day, month, year };
+};
+
+const formatDateYmd = (value: unknown) => {
+  const date = parseDateParts(value);
+
+  if (!date) {
+    return "";
+  }
+
+  const month = String(date.month).padStart(2, "0");
+  const day = String(date.day).padStart(2, "0");
+
+  return `${date.year}-${month}-${day}`;
+};
+
 const clampPercent = (value: unknown) => {
   const percent = Number(value ?? 0);
 
@@ -59,11 +95,37 @@ const clampPercent = (value: unknown) => {
     : 0;
 };
 
-const formatAge = (age: unknown, ageMonths: unknown) => {
+const formatAge = (
+  age: unknown,
+  ageMonths: unknown,
+  estimatedBirthDate: unknown,
+) => {
   const ageText = readText(age);
 
   if (ageText) {
     return ageText;
+  }
+
+  const birthDate = parseDateParts(estimatedBirthDate);
+
+  if (birthDate) {
+    const today = new Date();
+    let months =
+      (today.getFullYear() - birthDate.year) * 12 +
+      (today.getMonth() + 1 - birthDate.month);
+
+    if (today.getDate() < birthDate.day) {
+      months -= 1;
+    }
+
+    if (months >= 0 && months < 12) {
+      return `${months} ${months === 1 ? "mes" : "meses"}`;
+    }
+
+    if (months >= 12) {
+      const years = Math.floor(months / 12);
+      return `${years} ${years === 1 ? "a\u00f1o" : "a\u00f1os"}`;
+    }
   }
 
   const months = Number(ageMonths);
@@ -77,7 +139,7 @@ const formatAge = (age: unknown, ageMonths: unknown) => {
   }
 
   const years = Math.floor(months / 12);
-  return `${years} ${years === 1 ? "ano" : "anos"}`;
+  return `${years} ${years === 1 ? "a\u00f1o" : "a\u00f1os"}`;
 };
 
 const toImageSource = (value: unknown): ImageSourcePropType => {
@@ -185,7 +247,14 @@ const normalizeDogProfile = (payload: unknown): DogProfile | null => {
   const name = readText(value.dogName) || readText(value.name) || "Perro";
   const breed = readText(value.breed) || "Sin raza";
   const dogType = readText(value.dogType) || "Tipo pendiente";
-  const age = formatAge(value.age, value.ageMonths);
+  const estimatedBirthDate =
+    value.estimatedBirthDate ?? value.estimated_birth_date;
+  const age = formatAge(
+    value.age,
+    value.ageMonths ?? value.age_months,
+    estimatedBirthDate,
+  );
+  const createdAt = value.createdAt ?? value.created_at;
   const monthlyGoalPercent = clampPercent(
     value.monthlyGoalPercent ?? value.goalPercent ?? value.activityPercent,
   );
@@ -196,7 +265,7 @@ const normalizeDogProfile = (payload: unknown): DogProfile | null => {
     dogType,
     age,
     description: readText(value.description) || `${breed} - ${dogType} - ${age}`,
-    status: readText(value.status) || "Nuevo perfil",
+    status: formatDateYmd(createdAt) || "Fecha pendiente",
     tag: readText(value.tag) || "NEW",
     image: toImageSource(image),
     monthlyGoalPercent,
@@ -315,7 +384,7 @@ export function ProfileScreen() {
         </View>
 
         <View style={styles.profileText}>
-          <Text style={styles.eyebrow}>Perfil destacado</Text>
+          <Text style={styles.eyebrow}>Creado : {dog.status}</Text>
           <Text style={styles.name}>{dog.name}</Text>
           <Text style={styles.description}>{dog.description}</Text>
         </View>
