@@ -1,14 +1,298 @@
 import { Image } from "expo-image";
-import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 
-import { useDogs } from "@/src/context/dog-context";
+import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 
+const dogImage = require("@/assets/images/bg-home.webp");
+
+type DogMetric = {
+  label: string;
+  value: string;
+  unit: string;
+  detail: string;
+  color: string;
+  badge: string;
+};
+
+type DogProfile = {
+  name: string;
+  breed: string;
+  dogType: string;
+  age: string;
+  description: string;
+  status: string;
+  tag: string;
+  image: ImageSourcePropType;
+  monthlyGoalPercent: number;
+  goalCopy: string;
+  favoriteRoute: string;
+  metrics: DogMetric[];
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const readText = (value: unknown) => {
+  if (typeof value === "number") {
+    return String(value);
+  }
+
+  return typeof value === "string" ? value.trim() : "";
+};
+
+const clampPercent = (value: unknown) => {
+  const percent = Number(value ?? 0);
+
+  return Number.isFinite(percent)
+    ? Math.max(0, Math.min(100, Math.round(percent)))
+    : 0;
+};
+
+const formatAge = (age: unknown, ageMonths: unknown) => {
+  const ageText = readText(age);
+
+  if (ageText) {
+    return ageText;
+  }
+
+  const months = Number(ageMonths);
+
+  if (!Number.isFinite(months) || months <= 0) {
+    return "Edad pendiente";
+  }
+
+  if (months < 12) {
+    return `${months} ${months === 1 ? "mes" : "meses"}`;
+  }
+
+  const years = Math.floor(months / 12);
+  return `${years} ${years === 1 ? "ano" : "anos"}`;
+};
+
+const toImageSource = (value: unknown): ImageSourcePropType => {
+  if (isRecord(value) && typeof value.uri === "string") {
+    return { uri: value.uri };
+  }
+
+  if (typeof value !== "string" || !value.trim()) {
+    return dogImage;
+  }
+
+  const uri = value.trim();
+
+  if (/^https?:\/\//.test(uri) || uri.startsWith("file:")) {
+    return { uri };
+  }
+
+  const baseUrl = API_BASE_URL.replace(/\/$/, "");
+  const imagePath = uri.replace(/^\//, "");
+
+  return { uri: baseUrl ? `${baseUrl}/${imagePath}` : uri };
+};
+
+const readDogPayload = (payload: unknown) => {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  if (isRecord(payload.data)) {
+    if (isRecord(payload.data.dog)) {
+      return payload.data.dog;
+    }
+
+    return payload.data;
+  }
+
+  if (isRecord(payload.dog)) {
+    return payload.dog;
+  }
+
+  return payload;
+};
+
+const defaultMetrics = (monthlyGoalPercent: number): DogMetric[] => [
+  {
+    label: "Distancia mensual",
+    value: "0.0",
+    unit: "km",
+    detail: `${monthlyGoalPercent}% del objetivo mensual`,
+    color: "#ff4a18",
+    badge: "KM",
+  },
+  {
+    label: "Velocidad media",
+    value: "0.0",
+    unit: "km/h",
+    detail: "Sin carreras todavia",
+    color: "#2463ff",
+    badge: "VEL",
+  },
+];
+
+const normalizeMetrics = (
+  value: unknown,
+  monthlyGoalPercent: number,
+): DogMetric[] => {
+  if (!Array.isArray(value)) {
+    return defaultMetrics(monthlyGoalPercent);
+  }
+
+  const metrics = value.reduce<DogMetric[]>((items, item) => {
+    if (!isRecord(item)) {
+      return items;
+    }
+
+    items.push({
+      label: readText(item.label) || "Metrica",
+      value: readText(item.value) || "0.0",
+      unit: readText(item.unit),
+      detail: readText(item.detail),
+      color: readText(item.color) || "#ff4a18",
+      badge: readText(item.badge) || "INFO",
+    });
+
+    return items;
+  }, []);
+
+  return metrics.length > 0 ? metrics : defaultMetrics(monthlyGoalPercent);
+};
+
+const normalizeDogProfile = (payload: unknown): DogProfile | null => {
+  const value = readDogPayload(payload);
+
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const image =
+    value.avatarImageUrl ??
+    value.avatarUrl ??
+    value.imageUrl ??
+    value.photoUrl ??
+    value.avatarImage ??
+    value.image;
+  const name = readText(value.dogName) || readText(value.name) || "Perro";
+  const breed = readText(value.breed) || "Sin raza";
+  const dogType = readText(value.dogType) || "Tipo pendiente";
+  const age = formatAge(value.age, value.ageMonths);
+  const monthlyGoalPercent = clampPercent(
+    value.monthlyGoalPercent ?? value.goalPercent ?? value.activityPercent,
+  );
+
+  return {
+    name,
+    breed,
+    dogType,
+    age,
+    description: readText(value.description) || `${breed} - ${dogType} - ${age}`,
+    status: readText(value.status) || "Nuevo perfil",
+    tag: readText(value.tag) || "NEW",
+    image: toImageSource(image),
+    monthlyGoalPercent,
+    goalCopy:
+      readText(value.goalCopy) || `${name} aun no tiene actividad registrada.`,
+    favoriteRoute: readText(value.favoriteRoute) || "Sin ruta favorita",
+    metrics: normalizeMetrics(value.metrics, monthlyGoalPercent),
+  };
+};
+
 export function ProfileScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const { getDogById } = useDogs();
-  const dog = getDogById(id);
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const dogId = Array.isArray(id) ? id[0] : id;
+  const [dog, setDog] = useState<DogProfile | null>(null);
+  const [loadingDog, setLoadingDog] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const loadDog = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!dogId) {
+        setDog(null);
+        setLoadError("No encontramos este perro.");
+        setLoadingDog(false);
+        return;
+      }
+
+      setLoadingDog(true);
+      setLoadError("");
+
+      try {
+        const res = await api.get(`/dogs/${encodeURIComponent(dogId)}`, {
+          signal,
+        });
+
+        if (signal?.aborted) {
+          return;
+        }
+
+        const nextDog = normalizeDogProfile(res.data);
+
+        if (!nextDog) {
+          setDog(null);
+          setLoadError("No encontramos este perro.");
+          return;
+        }
+
+        setDog(nextDog);
+      } catch {
+        if (!signal?.aborted) {
+          setDog(null);
+          setLoadError("No hemos podido cargar este perro.");
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setLoadingDog(false);
+        }
+      }
+    },
+    [dogId],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      void loadDog(controller.signal);
+
+      return () => {
+        controller.abort();
+      };
+    }, [loadDog]),
+  );
+
+  if (loadingDog || loadError || !dog) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.container}
+      >
+        <Stack.Screen options={{ title: "Detalle" }} />
+        <View style={styles.statusCard}>
+          {loadingDog ? <ActivityIndicator color="#ff4a18" /> : null}
+          <Text style={styles.statusTitle}>
+            {loadingDog ? "Cargando perro" : loadError || "No encontramos este perro."}
+          </Text>
+          {!loadingDog ? (
+            <Link href="/profile" asChild>
+              <Pressable accessibilityRole="button" style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>Volver a Mi Perro</Text>
+              </Pressable>
+            </Link>
+          ) : null}
+        </View>
+      </ScrollView>
+    );
+  }
+
   const goalPercent = `${dog.monthlyGoalPercent}%`;
   const progressWidth = `${dog.monthlyGoalPercent}%` as `${number}%`;
 
@@ -327,6 +611,41 @@ const styles = StyleSheet.create({
     backgroundColor: "#ff4a18",
     boxShadow: "0 0 0 4px rgba(255, 255, 255, 0.65)",
     transform: [{ rotate: "-5deg" }],
+  },
+  statusCard: {
+    minHeight: 220,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 14,
+    borderWidth: 4,
+    borderColor: "#171717",
+    borderRadius: 8,
+    padding: 18,
+    backgroundColor: "#ffffff",
+    boxShadow: "7px 7px 0 #2463ff",
+  },
+  statusTitle: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 22,
+    lineHeight: 26,
+    textAlign: "center",
+  },
+  secondaryButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    backgroundColor: "#ff4a18",
+    boxShadow: "0 6px 0 #2463ff",
+  },
+  secondaryButtonText: {
+    color: "#ffffff",
+    fontFamily: fonts.bold,
+    fontSize: 16,
   },
   helpButton: {
     alignItems: "center",

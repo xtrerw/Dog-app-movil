@@ -22,7 +22,6 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
-import { useDogs } from "@/src/context/dog-context";
 import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 
@@ -42,7 +41,6 @@ const genderOptions = [
 ];
 
 export function DogRegisterScreen() {
-  const { addDog } = useDogs();
   const { user, loadingUser } = useAuth();
   const [name, setName] = useState("");
   const [breed, setBreed] = useState("");
@@ -67,22 +65,6 @@ export function DogRegisterScreen() {
     return ageUnit === "YEARS"
       ? Math.round(numericAge * 12)
       : Math.round(numericAge);
-  }, [ageUnit, ageValue]);
-
-  const ageLabel = useMemo(() => {
-    const numericAge = Number(ageValue);
-
-    if (!Number.isFinite(numericAge) || numericAge <= 0) {
-      return "";
-    }
-
-    const roundedAge = Math.round(numericAge);
-
-    if (ageUnit === "YEARS") {
-      return `${roundedAge} ${roundedAge === 1 ? "ano" : "anos"}`;
-    }
-
-    return `${roundedAge} ${roundedAge === 1 ? "mes" : "meses"}`;
   }, [ageUnit, ageValue]);
 
   const progress = useMemo(() => {
@@ -184,15 +166,6 @@ export function DogRegisterScreen() {
     try {
       await api.post("/dogs/register", payload, {
         headers: { "Content-Type": "multipart/form-data" },
-      });
-      addDog({
-        name: dogName,
-        breed: cleanBreed,
-        gender,
-        dogType,
-        ageMonths,
-        ageLabel,
-        image: avatarSource,
       });
       router.replace("/profile");
     } catch {

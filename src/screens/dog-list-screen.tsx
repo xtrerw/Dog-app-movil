@@ -1,23 +1,27 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import {
-  Activity,
+  Activity as ActivityIcon,
   ChevronRight,
   LogIn,
+  PawPrint,
   Plus,
 } from "lucide-react-native";
+import { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
+  type ImageSourcePropType,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { useAuth } from "@/src/context/auth-context";
-import { useDogs } from "@/src/context/dog-context";
+import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 
 const addCompanionLabel = "A\u00f1adir nuevo compa\u00f1ero";
@@ -32,13 +36,276 @@ const listWavePath =
   "M0 76 L0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40 L390 76 Z";
 const listWaveStrokePath =
   "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
+const dogImage = require("@/assets/images/bg-home.webp");
+
+type DogListItem = {
+  id: string;
+  name: string;
+  breed: string;
+  dogType: string;
+  age: string;
+  status: string;
+  image: ImageSourcePropType;
+  monthlyGoalPercent: number;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const readText = (value: unknown) => {
+  if (typeof value === "number") {
+    return String(value);
+  }
+
+  return typeof value === "string" ? value.trim() : "";
+};
+
+const parseDateParts = (value: unknown) => {
+  const text = readText(value);
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(month) ||
+    !Number.isFinite(day)
+  ) {
+    return null;
+  }
+
+  return { day, month, year };
+};
+
+const formatDateYmd = (value: unknown) => {
+  const date = parseDateParts(value);
+
+  if (!date) {
+    return "";
+  }
+
+  const month = String(date.month).padStart(2, "0");
+  const day = String(date.day).padStart(2, "0");
+
+  return `${date.year}-${month}-${day}`;
+};
+
+const readDogsArray = (payload: unknown): unknown[] => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (!isRecord(payload)) {
+    return [];
+  }
+
+  if (Array.isArray(payload.data)) {
+    return payload.data;
+  }
+
+  if (isRecord(payload.data)) {
+    if (Array.isArray(payload.data.dogs)) {
+      return payload.data.dogs;
+    }
+
+    if (Array.isArray(payload.data.items)) {
+      return payload.data.items;
+    }
+  }
+
+  if (Array.isArray(payload.dogs)) {
+    return payload.dogs;
+  }
+
+  if (Array.isArray(payload.items)) {
+    return payload.items;
+  }
+
+  return [];
+};
+
+const toImageSource = (value: unknown): ImageSourcePropType => {
+  if (isRecord(value) && typeof value.uri === "string") {
+    return { uri: value.uri };
+  }
+
+  if (typeof value !== "string" || !value.trim()) {
+    return dogImage;
+  }
+
+  const uri = value.trim();
+
+  if (/^https?:\/\//.test(uri) || uri.startsWith("file:")) {
+    return { uri };
+  }
+
+  const baseUrl = API_BASE_URL.replace(/\/$/, "");
+  const imagePath = uri.replace(/^\//, "");
+
+  return { uri: baseUrl ? `${baseUrl}/${imagePath}` : uri };
+};
+
+const formatAge = (
+  age: unknown,
+  ageMonths: unknown,
+  estimatedBirthDate: unknown,
+) => {
+  const ageText = readText(age);
+
+  if (ageText) {
+    return ageText;
+  }
+
+  const birthDate = parseDateParts(estimatedBirthDate);
+
+  if (birthDate) {
+    const today = new Date();
+    let months =
+      (today.getFullYear() - birthDate.year) * 12 +
+      (today.getMonth() + 1 - birthDate.month);
+
+    if (today.getDate() < birthDate.day) {
+      months -= 1;
+    }
+
+    if (months >= 0 && months < 12) {
+      return `${months} ${months === 1 ? "mes" : "meses"}`;
+    }
+
+    if (months >= 12) {
+      const years = Math.floor(months / 12);
+      return `${years} ${years === 1 ? "año" : "años"}`;
+    }
+  }
+
+  const months = Number(ageMonths);
+
+  if (!Number.isFinite(months) || months <= 0) {
+    return "Edad pendiente";
+  }
+
+  if (months < 12) {
+    return `${months} ${months === 1 ? "mes" : "meses"}`;
+  }
+
+  const years = Math.floor(months / 12);
+  return `${years} ${years === 1 ? "año" : "años"}`;
+};
+
+const normalizeDog = (value: unknown, index: number): DogListItem | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const id =
+    readText(value.id) || readText(value._id) || readText(value.dogId) || String(index);
+  const image =
+    value.avatarImageUrl ??
+    value.avatarUrl ??
+    value.avatar_url ??
+    value.imageUrl ??
+    value.image_url ??
+    value.photoUrl ??
+    value.photo_url ??
+    value.avatarImage ??
+    value.image;
+  const monthlyGoalPercent = Number(
+    value.monthlyGoalPercent ??
+      value.monthly_goal_percent ??
+      value.goalPercent ??
+      value.goal_percent ??
+      value.activityPercent ??
+      value.activity_percent ??
+      0,
+  );
+  const createdAt = value.createdAt ?? value.created_at;
+  const estimatedBirthDate =
+    value.estimatedBirthDate ?? value.estimated_birth_date;
+
+  return {
+    id,
+    name: readText(value.dogName) || readText(value.name) || "Perro",
+    breed: readText(value.breed) || "Sin raza",
+    dogType: readText(value.dogType) || readText(value.dog_type) || "Tipo pendiente",
+    age: formatAge(value.age, value.ageMonths ?? value.age_months, estimatedBirthDate),
+    status: formatDateYmd(createdAt) || "Fecha pendiente",
+    image: toImageSource(image),
+    monthlyGoalPercent: Number.isFinite(monthlyGoalPercent)
+      ? Math.max(0, Math.min(100, Math.round(monthlyGoalPercent)))
+      : 0,
+  };
+};
+
+const normalizeDogsResponse = (payload: unknown) =>
+  readDogsArray(payload).reduce<DogListItem[]>((items, value, index) => {
+    const dog = normalizeDog(value, index);
+
+    if (dog) {
+      items.push(dog);
+    }
+
+    return items;
+  }, []);
 
 export function DogListScreen() {
   const { width } = useWindowDimensions();
-  const { dogs } = useDogs();
   const { user, loadingUser } = useAuth();
+  const [dogs, setDogs] = useState<DogListItem[]>([]);
+  const [loadingDogs, setLoadingDogs] = useState(true);
+  const [listError, setListError] = useState("");
   const isLoggedIn = Boolean(user);
   const waveWidth = Math.max(width + 18, 390);
+
+  const loadDogs = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!user) {
+        setDogs([]);
+        setListError("");
+        setLoadingDogs(false);
+        return;
+      }
+
+      setLoadingDogs(true);
+      setListError("");
+
+      try {
+        const res = await api.get("/dogs", { signal });
+
+        if (signal?.aborted) {
+          return;
+        }
+
+        setDogs(normalizeDogsResponse(res.data));
+      } catch {
+        if (!signal?.aborted) {
+          setDogs([]);
+          setListError("No hemos podido cargar tus perros.");
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setLoadingDogs(false);
+        }
+      }
+    },
+    [user],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      void loadDogs(controller.signal);
+
+      return () => {
+        controller.abort();
+      };
+    }, [loadDogs]),
+  );
 
   if (loadingUser || !isLoggedIn) {
     return (
@@ -57,7 +324,7 @@ export function DogListScreen() {
             {loadingUser ? checkingText : loginRequiredText}
           </Text>
           {!loadingUser ? (
-            <Link href="/login" asChild>
+            <Link href="/account" asChild>
               <Pressable style={styles.authButton}>
                 <LogIn size={18} color="#ffffff" strokeWidth={3} />
                 <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
@@ -77,7 +344,6 @@ export function DogListScreen() {
       <View style={styles.topArea}>
         <Link href="/dogs/register" asChild>
           <Pressable accessibilityRole="button" style={styles.addButton}>
-
             <View style={styles.addIcon}>
               <Plus size={28} color="#ffffff" strokeWidth={3} />
             </View>
@@ -141,44 +407,85 @@ export function DogListScreen() {
         </Svg>
 
         <View style={styles.dogList}>
-          {dogs.map((dog) => (
-            <Link
-              asChild
-              href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
-              key={dog.id}
-            >
-              <Pressable style={styles.dogCard}>
-                <View style={styles.imageFrame}>
-                  <Image
-                    source={dog.image}
-                    style={styles.dogImage}
-                    contentFit="cover"
-                  />
-                </View>
+          {loadingDogs ? (
+            <View style={styles.statusCard}>
+              <ActivityIndicator color="#ff4a18" />
+              <Text style={styles.statusTitle}>Cargando perros</Text>
+            </View>
+          ) : null}
 
-                <View style={styles.dogInfo}>
-                  <View style={styles.nameRow}>
-                    <Text style={styles.dogName}>{dog.name}</Text>
-                    <View style={styles.goalPill}>
-                      <Activity size={13} color="#13512a" strokeWidth={3} />
-                      <Text style={styles.goalPillText}>
-                        {dog.monthlyGoalPercent}%
+          {!loadingDogs && listError ? (
+            <View style={styles.statusCard}>
+              <Text style={styles.statusTitle}>{listError}</Text>
+              <Pressable
+                accessibilityRole="button"
+                style={styles.statusActionButton}
+                onPress={() => void loadDogs()}
+              >
+                <Text style={styles.statusActionText}>Reintentar</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {!loadingDogs && !listError && dogs.length === 0 ? (
+            <View style={styles.statusCard}>
+              <View style={styles.statusIcon}>
+                <PawPrint size={30} color="#2463ff" strokeWidth={3} />
+              </View>
+              <Text style={styles.statusTitle}>No tienes perros registrados</Text>
+              <Text style={styles.statusText}>
+                Registra tu primer compa\u00f1ero para verlo en esta lista.
+              </Text>
+              <Link href="/dogs/register" asChild>
+                <Pressable accessibilityRole="button" style={styles.statusActionButton}>
+                  <Text style={styles.statusActionText}>Registrar perro</Text>
+                </Pressable>
+              </Link>
+            </View>
+          ) : null}
+
+          {!loadingDogs && !listError
+            ? dogs.map((dog) => (
+                <Link
+                  asChild
+                  href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
+                  key={dog.id}
+                >
+                  <Pressable style={styles.dogCard}>
+                    <View style={styles.imageFrame}>
+                      <Image
+                        source={dog.image}
+                        style={styles.dogImage}
+                        contentFit="cover"
+                      />
+                    </View>
+
+                    <View style={styles.dogInfo}>
+                      <View style={styles.nameRow}>
+                        <Text style={styles.dogName}>{dog.name}</Text>
+                        <View style={styles.goalPill}>
+                          <ActivityIcon size={13} color="#13512a" strokeWidth={3} />
+                          <Text style={styles.goalPillText}>
+                            {dog.monthlyGoalPercent}%
+                          </Text>
+                        </View>
+                      </View>
+
+                      <Text style={styles.dogMeta}>
+                        {dog.breed} - {dog.dogType} - {dog.age}
+                      </Text>
+                      <Text style={styles.dogStatus}>
+                        Creado : {dog.status}
                       </Text>
                     </View>
-                  </View>
 
-                  <Text style={styles.dogMeta}>
-                    {dog.breed} - {dog.dogType} - {dog.age}
-                  </Text>
-                  <Text style={styles.dogStatus}>{dog.status}</Text>
-                </View>
-
-                <View style={styles.chevronBox}>
-                  <ChevronRight size={22} color="#171717" strokeWidth={3} />
-                </View>
-              </Pressable>
-            </Link>
-          ))}
+                    <View style={styles.chevronBox}>
+                      <ChevronRight size={22} color="#171717" strokeWidth={3} />
+                    </View>
+                  </Pressable>
+                </Link>
+              ))
+            : null}
         </View>
       </View>
     </ScrollView>
@@ -434,6 +741,58 @@ const styles = StyleSheet.create({
     color: "#2463ff",
     fontFamily: fonts.bold,
     fontSize: 14,
+  },
+  statusCard: {
+    minHeight: 190,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 16,
+    padding: 18,
+    backgroundColor: "#fffaf4",
+    boxShadow: "4px 5px 0 rgba(23, 23, 23, 0.14)",
+  },
+  statusIcon: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ffffff",
+  },
+  statusTitle: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 21,
+    lineHeight: 25,
+    textAlign: "center",
+  },
+  statusText: {
+    maxWidth: 250,
+    color: "#75694f",
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
+  statusActionButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    backgroundColor: "#ff4a18",
+  },
+  statusActionText: {
+    color: "#ffffff",
+    fontFamily: fonts.bold,
+    fontSize: 15,
   },
   chevronBox: {
     width: 36,
