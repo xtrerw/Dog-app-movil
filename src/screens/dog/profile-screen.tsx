@@ -24,9 +24,8 @@ type DogMetric = {
   label: string;
   value: string;
   unit: string;
-  detail: string;
+  fillPercent: number;
   color: string;
-  badge: string;
 };
 
 type DogProfile = {
@@ -38,10 +37,34 @@ type DogProfile = {
   status: string;
   tag: string;
   image: ImageSourcePropType;
-  monthlyGoalPercent: number;
-  goalCopy: string;
+  monthlyRank: string;
+  monthlyRankPercent: number;
+  monthlyDistanceKm: string;
+  monthName: string;
+  activityCopy: string;
   favoriteRoute: string;
   metrics: DogMetric[];
+};
+
+type WalkResponseMonthDto = {
+  month: string;
+  monthName: string;
+  percent: number;
+  totalDistanceMeters: number;
+  rank: string;
+};
+
+type WalkResponseTodayDto = {
+  totalDistanceMeters: number;
+  totalDurationSeconds: number;
+  avgSpeed: number;
+};
+
+const rankLabels: Record<string, string> = {
+  BRONZE: "Bronce",
+  SILVER: "Plata",
+  GOLD: "Oro",
+  DIAMOND: "Diamante",
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -54,6 +77,15 @@ const readText = (value: unknown) => {
 
   return typeof value === "string" ? value.trim() : "";
 };
+
+const readNumber = (value: unknown) => {
+  const number = Number(value ?? 0);
+
+  return Number.isFinite(number) ? number : 0;
+};
+
+const readResultData = (payload: unknown) =>
+  isRecord(payload) && "data" in payload ? payload.data : payload;
 
 const parseDateParts = (value: unknown) => {
   const text = readText(value);
@@ -92,11 +124,136 @@ const formatDateYmd = (value: unknown) => {
 };
 
 const clampPercent = (value: unknown) => {
-  const percent = Number(value ?? 0);
+  const percent = readNumber(value);
 
   return Number.isFinite(percent)
     ? Math.max(0, Math.min(100, Math.round(percent)))
     : 0;
+};
+
+const formatDecimal = (value: number, digits = 1) =>
+  Math.max(0, value).toFixed(digits);
+
+const formatDistanceKm = (meters: unknown) =>
+  formatDecimal(readNumber(meters) / 1000);
+
+const formatDurationHours = (seconds: unknown) =>
+  formatDecimal(readNumber(seconds) / 3600);
+
+const formatRank = (value: unknown) => {
+  const rank = readText(value);
+
+  return rankLabels[rank.toUpperCase()] ?? rank;
+};
+
+const getMetricFillPercent = (value: number, maxValue: number) => {
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+
+  return Math.max(8, Math.min(100, Math.round((value / maxValue) * 100)));
+};
+
+const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
+  const value = readResultData(payload);
+
+  if (!isRecord(value)) {
+    return {
+      month: "",
+      monthName: "",
+      percent: 0,
+      totalDistanceMeters: 0,
+      rank: "Bronce",
+    };
+  }
+
+  return {
+    month: readText(value.month),
+    monthName: readText(value.monthName ?? value.month_name),
+    percent: clampPercent(value.percent),
+    totalDistanceMeters: Math.max(
+      0,
+      readNumber(value.totalDistanceMeters ?? value.total_distance_meters),
+    ),
+    rank:
+      formatRank(
+        value.rank ??
+          value.rankName ??
+          value.rank_name ??
+          value.rankCode ??
+          value.rank_code,
+      ) || "Bronce",
+  };
+};
+
+const normalizeWalkToday = (payload: unknown): WalkResponseTodayDto => {
+  const value = readResultData(payload);
+
+  if (!isRecord(value)) {
+    return {
+      totalDistanceMeters: 0,
+      totalDurationSeconds: 0,
+      avgSpeed: 0,
+    };
+  }
+
+  return {
+    totalDistanceMeters: Math.max(
+      0,
+      readNumber(value.totalDistanceMeters ?? value.total_distance_meters),
+    ),
+    totalDurationSeconds: Math.max(
+      0,
+      readNumber(value.totalDurationSeconds ?? value.total_duration_seconds),
+    ),
+    avgSpeed: Math.max(0, readNumber(value.avgSpeed ?? value.avg_speed)),
+  };
+};
+
+const buildTodayMetrics = (today: WalkResponseTodayDto): DogMetric[] => {
+  const distanceKm = today.totalDistanceMeters / 1000;
+  const durationHours = today.totalDurationSeconds / 3600;
+  const speedKmh =
+    today.avgSpeed > 0
+      ? today.avgSpeed
+      : durationHours > 0
+        ? distanceKm / durationHours
+        : 0;
+
+  return [
+    {
+      label: "Distancia hoy",
+      value: formatDecimal(distanceKm),
+      unit: "km",
+      fillPercent: getMetricFillPercent(distanceKm, 10),
+      color: "#ff4a18",
+    },
+    {
+      label: "Tiempo hoy",
+      value: formatDurationHours(today.totalDurationSeconds),
+      unit: "h",
+      fillPercent: getMetricFillPercent(durationHours, 2),
+      color: "#2463ff",
+    },
+    {
+      label: "Velocidad media",
+      value: formatDecimal(speedKmh),
+      unit: "km/h",
+      fillPercent: getMetricFillPercent(speedKmh, 12),
+      color: "#ffd34f",
+    },
+  ];
+};
+
+const buildActivityCopy = (
+  dogName: string,
+  rank: string,
+  monthName: string,
+  monthlyDistanceKm: string,
+) => {
+  const monthLabel = monthName ? `en ${monthName}` : "este mes";
+
+  return `${dogName} esta en rango ${rank} ${monthLabel} con ${monthlyDistanceKm} km acumulados.`;
 };
 
 const formatAge = (
@@ -203,54 +360,11 @@ const readDogPayload = (payload: unknown) => {
   return payload;
 };
 
-const defaultMetrics = (monthlyGoalPercent: number): DogMetric[] => [
-  {
-    label: "Distancia mensual",
-    value: "0.0",
-    unit: "km",
-    detail: `${monthlyGoalPercent}% del objetivo mensual`,
-    color: "#ff4a18",
-    badge: "KM",
-  },
-  {
-    label: "Velocidad media",
-    value: "0.0",
-    unit: "km/h",
-    detail: "Sin carreras todavia",
-    color: "#2463ff",
-    badge: "VEL",
-  },
-];
-
-const normalizeMetrics = (
-  value: unknown,
-  monthlyGoalPercent: number,
-): DogMetric[] => {
-  if (!Array.isArray(value)) {
-    return defaultMetrics(monthlyGoalPercent);
-  }
-
-  const metrics = value.reduce<DogMetric[]>((items, item) => {
-    if (!isRecord(item)) {
-      return items;
-    }
-
-    items.push({
-      label: readText(item.label) || "Metrica",
-      value: readText(item.value) || "0.0",
-      unit: readText(item.unit),
-      detail: readText(item.detail),
-      color: readText(item.color) || "#ff4a18",
-      badge: readText(item.badge) || "INFO",
-    });
-
-    return items;
-  }, []);
-
-  return metrics.length > 0 ? metrics : defaultMetrics(monthlyGoalPercent);
-};
-
-const normalizeDogProfile = (payload: unknown): DogProfile | null => {
+const normalizeDogProfile = (
+  payload: unknown,
+  todayPayload: unknown,
+  monthPayload: unknown,
+): DogProfile | null => {
   const value = readDogPayload(payload);
 
   if (!isRecord(value)) {
@@ -275,9 +389,9 @@ const normalizeDogProfile = (payload: unknown): DogProfile | null => {
     estimatedBirthDate,
   );
   const createdAt = value.createdAt ?? value.created_at;
-  const monthlyGoalPercent = clampPercent(
-    value.monthlyGoalPercent ?? value.goalPercent ?? value.activityPercent,
-  );
+  const walkToday = normalizeWalkToday(todayPayload);
+  const walkMonth = normalizeWalkMonth(monthPayload);
+  const monthlyDistanceKm = formatDistanceKm(walkMonth.totalDistanceMeters);
 
   return {
     name,
@@ -288,11 +402,18 @@ const normalizeDogProfile = (payload: unknown): DogProfile | null => {
     status: formatDateYmd(createdAt) || "Fecha pendiente",
     tag: readText(value.tag) || "NEW",
     image: toImageSource(image),
-    monthlyGoalPercent,
-    goalCopy:
-      readText(value.goalCopy) || `${name} aun no tiene actividad registrada.`,
+    monthlyRank: walkMonth.rank,
+    monthlyRankPercent: walkMonth.percent,
+    monthlyDistanceKm,
+    monthName: walkMonth.monthName,
+    activityCopy: buildActivityCopy(
+      name,
+      walkMonth.rank,
+      walkMonth.monthName,
+      monthlyDistanceKm,
+    ),
     favoriteRoute: readText(value.favoriteRoute) || "Sin ruta favorita",
-    metrics: normalizeMetrics(value.metrics, monthlyGoalPercent),
+    metrics: buildTodayMetrics(walkToday),
   };
 };
 
@@ -321,15 +442,26 @@ export function ProfileScreen() {
       setLoadError("");
 
       try {
-        const res = await api.get(`/dogs/${encodeURIComponent(dogId)}`, {
-          signal,
-        });
+        const encodedDogId = encodeURIComponent(dogId);
+        const [dogRes, todayRes, monthRes] = await Promise.all([
+          api.get(`/dogs/${encodedDogId}`, { signal }),
+          api
+            .get(`/dogs/${encodedDogId}/walks/today`, { signal })
+            .catch(() => null),
+          api
+            .get(`/dogs/${encodedDogId}/walks/month`, { signal })
+            .catch(() => null),
+        ]);
 
         if (signal?.aborted) {
           return;
         }
 
-        const nextDog = normalizeDogProfile(res.data);
+        const nextDog = normalizeDogProfile(
+          dogRes.data,
+          todayRes?.data,
+          monthRes?.data,
+        );
 
         if (!nextDog) {
           setDog(null);
@@ -392,11 +524,12 @@ export function ProfileScreen() {
         currentDog
           ? {
               ...currentDog,
-              goalCopy:
-                currentDog.goalCopy ===
-                `${currentDog.name} aun no tiene actividad registrada.`
-                  ? `${nextName} aun no tiene actividad registrada.`
-                  : currentDog.goalCopy,
+              activityCopy: buildActivityCopy(
+                nextName,
+                currentDog.monthlyRank,
+                currentDog.monthName,
+                currentDog.monthlyDistanceKm,
+              ),
               name: nextName,
             }
           : currentDog,
@@ -498,11 +631,8 @@ export function ProfileScreen() {
     );
   }
 
-  const goalPercent = `${dog.monthlyGoalPercent}%`;
-  const progressWidth = `${dog.monthlyGoalPercent}%` as `${number}%`;
-  const progressHeight = `${Math.max(8, dog.monthlyGoalPercent)}%` as `${number}%`;
-  const primaryMetric = dog.metrics[0];
-  const secondaryMetric = dog.metrics[1] ?? dog.metrics[0];
+  const rankPercent = `${dog.monthlyRankPercent}%`;
+  const progressWidth = `${dog.monthlyRankPercent}%` as `${number}%`;
 
   return (
     <ScrollView
@@ -665,8 +795,13 @@ export function ProfileScreen() {
 
       <View style={styles.progressCard}>
         <View style={styles.progressHeader}>
-          <Text style={styles.progressTitle}>Progreso mensual</Text>
-          <Text selectable style={styles.progressPercent}>{goalPercent}</Text>
+          <Text style={styles.progressTitle}>Rango mensual</Text>
+          <View style={styles.rankProgressSummary}>
+            <Text selectable style={styles.progressRank} numberOfLines={1}>
+              {dog.monthlyRank}
+            </Text>
+            <Text selectable style={styles.progressPercent}>{rankPercent}</Text>
+          </View>
         </View>
 
         <View style={styles.goalTrack}>
@@ -675,46 +810,34 @@ export function ProfileScreen() {
 
         <View style={styles.performancePanel}>
           <View style={styles.performanceBars}>
-            <View style={styles.performanceColumn}>
-              <View style={styles.barWell}>
-                <View
-                  style={[
-                    styles.barFill,
-                    styles.barFillOrange,
-                    { height: progressHeight },
-                  ]}
-                />
+            {dog.metrics.map((metric) => (
+              <View style={styles.performanceColumn} key={metric.label}>
+                <View style={styles.barWell}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      {
+                        backgroundColor: metric.color,
+                        height: `${metric.fillPercent}%` as `${number}%`,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.barLabel} numberOfLines={1}>
+                  {metric.label}
+                </Text>
+                <Text selectable style={styles.barValue} numberOfLines={1}>
+                  {metric.value} {metric.unit}
+                </Text>
               </View>
-              <Text style={styles.barLabel}>Objetivo</Text>
-              <Text selectable style={styles.barValue}>{goalPercent}</Text>
-            </View>
-
-            <View style={styles.performanceColumn}>
-              <View style={styles.barWell}>
-                <View style={[styles.barFill, styles.barFillBlue, { height: "64%" }]} />
-              </View>
-              <Text style={styles.barLabel} numberOfLines={1}>{primaryMetric.label}</Text>
-              <Text selectable style={styles.barValue} numberOfLines={1}>
-                {primaryMetric.value} {primaryMetric.unit}
-              </Text>
-            </View>
-
-            <View style={styles.performanceColumn}>
-              <View style={styles.barWell}>
-                <View style={[styles.barFill, styles.barFillGray, { height: "44%" }]} />
-              </View>
-              <Text style={styles.barLabel} numberOfLines={1}>{secondaryMetric.label}</Text>
-              <Text selectable style={styles.barValue} numberOfLines={1}>
-                {secondaryMetric.value} {secondaryMetric.unit}
-              </Text>
-            </View>
+            ))}
           </View>
 
-          <Text selectable style={styles.goalCopy}>{dog.goalCopy}</Text>
+          <Text selectable style={styles.goalCopy}>{dog.activityCopy}</Text>
         </View>
       </View>
 
-      <View style={styles.routePreview}>
+      {/* <View style={styles.routePreview}>
         <Text style={styles.routeEyebrow}>Ruta favorita</Text>
         <Text selectable style={styles.routeTitle} numberOfLines={2}>
           {dog.favoriteRoute}
@@ -724,7 +847,7 @@ export function ProfileScreen() {
           <View style={styles.routeDotStart} />
           <View style={styles.routeDotEnd} />
         </View>
-      </View>
+      </View> */}
     </ScrollView>
   );
 }
@@ -959,6 +1082,19 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 17,
   },
+  rankProgressSummary: {
+    maxWidth: "48%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  progressRank: {
+    flexShrink: 1,
+    color: "#75694f",
+    fontFamily: fonts.bold,
+    fontSize: 13,
+  },
   progressPercent: {
     color: "#ff4a18",
     fontFamily: fonts.bold,
@@ -1005,15 +1141,6 @@ const styles = StyleSheet.create({
     width: "100%",
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
-  },
-  barFillOrange: {
-    backgroundColor: "#ff4a18",
-  },
-  barFillBlue: {
-    backgroundColor: "#2463ff",
-  },
-  barFillGray: {
-    backgroundColor: "#ffd34f",
   },
   barLabel: {
     maxWidth: "100%",
