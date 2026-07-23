@@ -16,21 +16,57 @@ const pages: Record<
 > = {
   privacy: {
     eyebrow: "Privacidad",
-    title: "Tus datos, bajo control",
+    title: "Politica de privacidad",
     intro:
-      "PePi Dogo usa la ubicacion solo para registrar la carrera en curso y calcular distancia, tiempo y velocidad.",
+      "Ultima actualizacion: 23 de julio de 2026. Dogo Dogo usa tus datos para gestionar tu cuenta, tus perros y los paseos que decides registrar.",
     sections: [
       {
+        heading: "Datos que recogemos",
+        text: "Podemos recoger tu correo electronico, identificador de usuario, nombre o datos de inicio de sesion, datos de tus perros como nombre, raza, tipo, fecha de nacimiento estimada, descripcion e imagen, y datos de paseo como distancia, duracion, velocidad media, fecha, rango y progreso mensual.",
+      },
+      {
         heading: "Ubicacion",
-        text: "La ubicacion se solicita cuando pulsas Iniciar carrera. Si no das permiso, el seguimiento no empieza.",
+        text: "La ubicacion se solicita solo cuando inicias un paseo o carrera desde la app. Se usa para mostrar la ruta y calcular distancia, tiempo y velocidad. Si no das permiso, el seguimiento no empieza. Dogo Dogo no necesita acceder a tu ubicacion en segundo plano.",
       },
       {
-        heading: "Datos de carrera",
-        text: "El resumen de la carrera se calcula en el dispositivo mientras usas la app.",
+        heading: "Fotos",
+        text: "La app puede pedir acceso a tus fotos para que elijas una imagen de perfil de tu perro. No usamos tus fotos para publicidad ni accedemos a ellas fuera de esta accion iniciada por ti.",
       },
       {
-        heading: "Control del usuario",
-        text: "Puedes bloquear el permiso de ubicacion desde los ajustes del dispositivo.",
+        heading: "Inicio de sesion",
+        text: "Puedes iniciar sesion con correo electronico o Google. En ese caso tratamos los datos necesarios para identificar tu cuenta, mantener la sesion y proteger el acceso. Los tokens se guardan de forma segura en el dispositivo cuando la plataforma lo permite.",
+      },
+      {
+        heading: "Como usamos los datos",
+        text: "Usamos los datos para crear y mostrar perfiles de perros, registrar paseos, calcular estadisticas, mostrar rangos mensuales, mantener tu cuenta, mejorar la estabilidad de la app y atender solicitudes de soporte.",
+      },
+      {
+        heading: "Servicios de terceros",
+        text: "La app puede usar servicios de terceros como Google Sign-In, servicios de mapas y herramientas de Expo o del sistema operativo. Estos servicios pueden tratar datos tecnicos o de uso necesarios para iniciar sesion, mostrar mapas o ejecutar la app.",
+      },
+      {
+        heading: "Comparticion de datos",
+        text: "No vendemos tus datos personales. Podemos compartir datos solo con proveedores que ayudan a prestar el servicio, cuando sea necesario para cumplir la ley o cuando tu lo solicites, por ejemplo al iniciar sesion con Google.",
+      },
+      {
+        heading: "Seguridad",
+        text: "Debes usar la app con una conexion segura. En produccion, las comunicaciones con el servidor deben hacerse mediante HTTPS para proteger los datos en transito.",
+      },
+      {
+        heading: "Control y permisos",
+        text: "Puedes retirar permisos de ubicacion o fotos desde los ajustes del dispositivo. Si retiras un permiso, algunas funciones relacionadas pueden dejar de funcionar.",
+      },
+      {
+        heading: "Eliminacion de datos",
+        text: "Puedes solicitar la eliminacion de tu cuenta y de los datos asociados, incluyendo perros, imagenes y registros de paseo, mediante el canal de soporte publicado en Google Play o desde las opciones de cuenta cuando esten disponibles.",
+      },
+      {
+        heading: "Menores",
+        text: "Dogo Dogo no esta dirigida especificamente a ninos. Si crees que se han enviado datos de un menor sin autorizacion, solicita su eliminacion por el canal de soporte.",
+      },
+      {
+        heading: "Cambios",
+        text: "Podemos actualizar esta politica cuando cambien la app, los servicios usados o los requisitos legales. La version vigente se mostrara en esta pantalla.",
       },
     ],
   },
