@@ -11,7 +11,7 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useFocusEffect } from "expo-router";
-import type { Feature, LineString, Point } from "geojson";
+import type { Feature, Point } from "geojson";
 import { MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -99,17 +99,6 @@ const createPointFeature = (point: Coordinate): Feature<Point> => ({
   geometry: {
     type: "Point",
     coordinates: toLngLat(point),
-  },
-});
-
-const createLineFeature = (
-  coordinates: Coordinate[],
-): Feature<LineString> => ({
-  type: "Feature",
-  properties: {},
-  geometry: {
-    type: "LineString",
-    coordinates: coordinates.map(toLngLat),
   },
 });
 
@@ -423,7 +412,7 @@ export function RunTrackerScreen() {
     if (!dog) {
       setRun((previous) => ({
         ...previous,
-        locationError: "Anade un perro antes de empezar el paseo.",
+        locationError: "Añade un perro antes de empezar el paseo.",
       }));
       openDogPicker();
       return;
@@ -438,7 +427,7 @@ export function RunTrackerScreen() {
       if (!servicesEnabled) {
         setRun((previous) => ({
           ...previous,
-          locationError: "Activa los servicios de ubicacion del telefono.",
+          locationError: "Activa los servicios de ubicación del teléfono.",
         }));
         return;
       }
@@ -448,7 +437,7 @@ export function RunTrackerScreen() {
       if (permission.status !== Location.PermissionStatus.GRANTED) {
         setRun((previous) => ({
           ...previous,
-          locationError: "Permiso de ubicacion denegado.",
+          locationError: "Permiso de ubicación denegado.",
         }));
         return;
       }
@@ -459,7 +448,7 @@ export function RunTrackerScreen() {
       const firstPoint = toRoutePoint(initialLocation);
       const initialWarning =
         firstPoint.accuracy > 80
-          ? `Precision baja (${Math.round(firstPoint.accuracy)} m).`
+          ? `Precisión baja (${Math.round(firstPoint.accuracy)} m).`
           : "";
 
       setRun({
@@ -488,7 +477,7 @@ export function RunTrackerScreen() {
         locationError:
           error instanceof Error
             ? error.message
-            : "No se ha podido leer la ubicacion.",
+            : "No se ha podido leer la ubicación.",
       }));
     } finally {
       setIsStarting(false);
@@ -580,13 +569,6 @@ export function RunTrackerScreen() {
     run.distanceKm > 0 ? run.elapsedSeconds / run.distanceKm : 0,
   );
 
-  const routeLine = useMemo(
-    () =>
-      routeCoordinates.length > 1
-        ? createLineFeature(routeCoordinates)
-        : null,
-    [routeCoordinates],
-  );
   const startMarker = useMemo(
     () => (startPoint ? createPointFeature(startPoint) : null),
     [startPoint],
@@ -705,35 +687,6 @@ export function RunTrackerScreen() {
           }}
         />
 
-        {routeLine ? (
-          <GeoJSONSource id="run-route-source" data={routeLine}>
-            <Layer
-              id="run-route-outline"
-              type="line"
-              layout={{
-                "line-cap": "round",
-                "line-join": "round",
-              }}
-              paint={{
-                "line-color": kawaii.text,
-                "line-width": 10,
-              }}
-            />
-            <Layer
-              id="run-route-line"
-              type="line"
-              layout={{
-                "line-cap": "round",
-                "line-join": "round",
-              }}
-              paint={{
-                "line-color": kawaii.orange,
-                "line-width": 6,
-              }}
-            />
-          </GeoJSONSource>
-        ) : null}
-
         {startMarker ? (
           <GeoJSONSource id="start-marker-source" data={startMarker}>
             <Layer
@@ -813,7 +766,7 @@ export function RunTrackerScreen() {
         ) : null}
 
         <Pressable
-          accessibilityLabel="Anadir perro al paseo"
+          accessibilityLabel="Añadir perro al paseo"
           accessibilityRole="button"
           accessibilityState={{ disabled: isRunning || isSavingWalk }}
           disabled={isRunning || isSavingWalk}
@@ -835,7 +788,7 @@ export function RunTrackerScreen() {
         <MapPin
           size={26}
           color={kawaii.text}
-          fill={kawaii.primary}
+          fill={kawaii.cardAccent}
           strokeWidth={2.8}
         />
       </Pressable>
@@ -1017,25 +970,25 @@ const styles = StyleSheet.create({
   statusBar: {
     position: "absolute",
     left: 16,
-    minHeight: 42,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
     borderWidth: 1,
-    borderColor: kawaii.border,
+    borderColor: kawaii.primary,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    backgroundColor: "rgba(255, 254, 248, 0.95)",
+    paddingHorizontal: 13,
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.softShadow,
   },
   liveDot: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
     borderRadius: 999,
-    backgroundColor: "#a3a3a3",
+    backgroundColor: kawaii.borderStrong,
   },
   liveDotActive: {
-    backgroundColor: "#16a34a",
+    backgroundColor: kawaii.green,
   },
   statusText: {
     color: kawaii.text,
@@ -1047,10 +1000,10 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     borderWidth: 1,
-    borderColor: kawaii.border,
+    borderColor: kawaii.primary,
     borderRadius: 18,
     padding: 12,
-    backgroundColor: kawaii.surface,
+    backgroundColor: "rgba(255, 250, 240, 0.97)",
     boxShadow: kawaii.softShadow,
   },
   noticeText: {
@@ -1071,10 +1024,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: kawaii.border,
-    borderRadius: 18,
+    borderColor: kawaii.primary,
+    borderRadius: 20,
     padding: 4,
-    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.softShadow,
   },
   selectedDogAvatarImage: {
@@ -1089,9 +1042,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: kawaii.border,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    borderColor: kawaii.primary,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.softShadow,
   },
   addDogButtonDisabled: {
@@ -1105,9 +1058,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: kawaii.border,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    borderColor: kawaii.primary,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.softShadow,
   },
   zoomControls: {
@@ -1116,9 +1069,9 @@ const styles = StyleSheet.create({
     width: 48,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: kawaii.border,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    borderColor: kawaii.primary,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.softShadow,
   },
   zoomButton: {
@@ -1128,7 +1081,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   zoomButtonText: {
-    color: kawaii.text,
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 28,
     lineHeight: 30,
@@ -1144,37 +1097,37 @@ const styles = StyleSheet.create({
     right: 14,
     gap: 14,
     borderWidth: 1,
-    borderColor: kawaii.border,
-    borderRadius: 24,
-    padding: 14,
-    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    borderColor: kawaii.primary,
+    borderRadius: 28,
+    padding: 12,
+    backgroundColor: "rgba(255, 250, 240, 0.96)",
     boxShadow: kawaii.liftShadow,
   },
   statsRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: 7,
   },
   statBlock: {
     flex: 1,
-    minHeight: 76,
+    minHeight: 70,
     justifyContent: "center",
     borderWidth: 1,
     borderColor: kawaii.border,
     borderRadius: 16,
     paddingHorizontal: 8,
-    backgroundColor: kawaii.backgroundWarm,
+    backgroundColor: kawaii.surface,
   },
   statLabel: {
-    color: kawaii.muted,
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
-    fontSize: 10,
+    fontSize: 9,
     textTransform: "uppercase",
   },
   statValue: {
     color: kawaii.text,
     fontFamily: fonts.bold,
-    fontSize: 25,
-    lineHeight: 29,
+    fontSize: 23,
+    lineHeight: 27,
     fontVariant: ["tabular-nums"],
   },
   statUnit: {
@@ -1184,11 +1137,11 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 9,
   },
   primaryButton: {
     flex: 1,
-    minHeight: 60,
+    minHeight: 58,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 0,
@@ -1207,13 +1160,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   resetButton: {
-    width: 82,
-    minHeight: 60,
+    width: 72,
+    minHeight: 58,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 0,
     borderRadius: 999,
-    backgroundColor: kawaii.cardAccent,
+    backgroundColor: kawaii.surfaceWarm,
     boxShadow: kawaii.softShadow,
   },
   resetButtonText: {
