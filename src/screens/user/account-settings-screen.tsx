@@ -14,7 +14,7 @@ import { fonts } from "@/src/theme/fonts";
 const privacyTitle = "Pol\u00edtica de privacidad";
 const privacyCopy = "Datos, ubicaci\u00f3n y control de permisos.";
 const helpTitle = "Centro de ayuda";
-const helpCopy = "Mapa, GPS y primeros pasos para correr.";
+const helpCopy = "Guía en 3 pasos para registrar paseos.";
 const signOutTitle = "Cerrar sesi\u00f3n";
 const signOutCopy = "Salir de esta cuenta.";
 

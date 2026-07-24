@@ -12,6 +12,7 @@ const pages: Record<
     title: string;
     intro: string;
     sections: { heading: string; text: string }[];
+    faqSections?: { heading: string; text: string }[];
   }
 > = {
   privacy: {
@@ -92,21 +93,35 @@ const pages: Record<
   },
   help: {
     eyebrow: "Ayuda",
-    title: "Como empezar una carrera",
+    title: "Paseo en 3 pasos",
     intro:
-      "Abre la pestana Carrera, permite la ubicacion y pulsa Iniciar carrera. Cuando termines, pulsa Finalizar carrera.",
+      "Sigue estos pasos para registrar una ruta con tu perro y guardar el resumen al terminar.",
     sections: [
       {
-        heading: "No aparece mi ubicacion",
-        text: "Comprueba que el telefono tiene activados los servicios de localizacion.",
+        heading: "1. Elige tu perro",
+        text: "Inicia sesión y entra en Mi Perro para registrar a tu compañero si aún no aparece. Después abre Paseo y toca el botón + para seleccionarlo antes de salir.",
       },
       {
-        heading: "La ruta parece imprecisa",
-        text: "Prueba en exterior y espera unos segundos antes de empezar.",
+        heading: "2. Activa el GPS",
+        text: "Activa la ubicación del teléfono y acepta el permiso cuando la app lo pida. Si el mapa no se centra bien, pulsa GPS y espera unos segundos en exterior.",
       },
       {
-        heading: "Mapa y controles",
-        text: "Usa GPS para recentrar el mapa sobre tu posicion actual.",
+        heading: "3. Empieza y guarda",
+        text: "Pulsa Empezar paseo y deja la app abierta mientras caminas o corres. Al acabar, pulsa Terminar paseo y revisa tu conexión si aparece un aviso al guardar.",
+      },
+    ],
+    faqSections: [
+      {
+        heading: "¿No aparece tu perro?",
+        text: "Comprueba que has iniciado sesión y que ya registraste un perro en Mi Perro. Si acabas de añadirlo, vuelve a abrir Paseo.",
+      },
+      {
+        heading: "¿El GPS se ve raro?",
+        text: "Sal al exterior, espera unos segundos y pulsa GPS para centrar el mapa. La ruta puede variar si hay poca señal.",
+      },
+      {
+        heading: "¿No se guarda el paseo?",
+        text: "Revisa tu conexión. El paseo queda registrado cuando la app termina de guardarlo sin mostrar avisos.",
       },
     ],
   },
@@ -133,6 +148,23 @@ export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
             </View>
           ))}
         </View>
+
+        {page.faqSections ? (
+          <>
+            <Text style={styles.faqTitle}>FAQ</Text>
+            <View style={styles.sections}>
+              {page.faqSections.map((section) => (
+                <View
+                  style={[styles.section, styles.faqSection]}
+                  key={section.heading}
+                >
+                  <Text style={styles.sectionTitle}>{section.heading}</Text>
+                  <Text style={styles.sectionText}>{section.text}</Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         <Link href="/" asChild>
           <Pressable style={styles.button}>
@@ -204,6 +236,16 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 15,
     lineHeight: 22,
+  },
+  faqTitle: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  faqSection: {
+    minHeight: 118,
+    backgroundColor: "#fffdf9",
   },
   button: {
     minHeight: 52,
