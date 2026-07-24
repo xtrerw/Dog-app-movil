@@ -4,6 +4,7 @@ import { useFonts } from "expo-font";
 
 //auth
 import { AuthProvider } from "@/src/context/auth-context";
+import { WalkSessionProvider } from "@/src/context/walk-session-context";
 import { fonts } from "@/src/theme/fonts";
 
 export default function RootLayout() {
@@ -16,7 +17,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <>
+      <WalkSessionProvider>
         <Stack
           screenOptions={{
             headerShadowVisible: false,
@@ -48,7 +49,7 @@ export default function RootLayout() {
           <Stack.Screen name="+not-found" options={{ title: "No encontrada" }} />
         </Stack>
         <StatusBar style="auto" />
-      </>
+      </WalkSessionProvider>
     </AuthProvider>
   );
 }

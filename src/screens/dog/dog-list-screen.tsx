@@ -21,6 +21,7 @@ import {
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { useAuth } from "@/src/context/auth-context";
+import { useWalkSession } from "@/src/context/walk-session-context";
 import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 
@@ -256,6 +257,7 @@ const normalizeDogsResponse = (payload: unknown) =>
 export function DogListScreen() {
   const { width } = useWindowDimensions();
   const { user, loadingUser } = useAuth();
+  const { activeDogId } = useWalkSession();
   const [dogs, setDogs] = useState<DogListItem[]>([]);
   const [loadingDogs, setLoadingDogs] = useState(true);
   const [listError, setListError] = useState("");
@@ -445,46 +447,72 @@ export function DogListScreen() {
           ) : null}
 
           {!loadingDogs && !listError
-            ? dogs.map((dog) => (
-                <Link
-                  asChild
-                  href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
-                  key={dog.id}
-                >
-                  <Pressable style={styles.dogCard}>
-                    <View style={styles.imageFrame}>
-                      <Image
-                        source={dog.image}
-                        style={styles.dogImage}
-                        contentFit="cover"
-                      />
-                    </View>
+            ? dogs.map((dog) => {
+                const isDogWalking = activeDogId === dog.id;
 
-                    <View style={styles.dogInfo}>
-                      <View style={styles.nameRow}>
-                        <Text style={styles.dogName}>{dog.name}</Text>
-                        <View style={styles.goalPill}>
-                          <ActivityIcon size={13} color="#13512a" strokeWidth={3} />
-                          <Text style={styles.goalPillText}>
-                            {dog.monthlyGoalPercent}%
+                return (
+                  <Link
+                    asChild
+                    href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
+                    key={dog.id}
+                  >
+                    <Pressable style={styles.dogCard}>
+                      <View style={styles.imageFrame}>
+                        <Image
+                          source={dog.image}
+                          style={styles.dogImage}
+                          contentFit="cover"
+                        />
+                      </View>
+
+                      <View style={styles.dogInfo}>
+                        <View style={styles.nameRow}>
+                          <Text style={styles.dogName} numberOfLines={1}>
+                            {dog.name}
+                          </Text>
+                          <View style={styles.dogBadgeRow}>
+                            <View style={styles.goalPill}>
+                              <ActivityIcon
+                                size={13}
+                                color="#13512a"
+                                strokeWidth={3}
+                              />
+                              <Text style={styles.goalPillText}>
+                                {dog.monthlyGoalPercent}%
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        <Text style={styles.dogMeta}>
+                          {dog.breed} - {dog.dogType} - {dog.age}
+                        </Text>
+                        <View style={styles.walkStateRow}>
+                          <View
+                            style={[
+                              styles.walkStateDot,
+                              isDogWalking ? styles.walkStateDotActive : undefined,
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.walkStateText,
+                              isDogWalking ? styles.walkStateTextActive : undefined,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {isDogWalking ? "Paseando..." : "Descansando"}
                           </Text>
                         </View>
                       </View>
 
-                      <Text style={styles.dogMeta}>
-                        {dog.breed} - {dog.dogType} - {dog.age}
-                      </Text>
-                      <Text style={styles.dogStatus}>
-                        Creado : {dog.status}
-                      </Text>
-                    </View>
-
-                    <View style={styles.chevronBox}>
-                      <ChevronRight size={22} color="#171717" strokeWidth={3} />
-                    </View>
-                  </Pressable>
-                </Link>
-              ))
+                      <View style={styles.chevronBox}>
+                        <ChevronRight size={22} color="#171717" strokeWidth={3} />
+                      </View>
+                    </Pressable>
+                  </Link>
+                );
+              })
             : null}
         </View>
       </View>
@@ -705,13 +733,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    flexWrap: "wrap",
   },
   dogName: {
+    flexShrink: 1,
     color: "#171717",
     fontFamily: fonts.bold,
     fontSize: 22,
     lineHeight: 25,
+  },
+  dogBadgeRow: {
+    flexShrink: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   goalPill: {
     minHeight: 27,
@@ -730,17 +764,36 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
+  walkStateRow: {
+    minHeight: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  walkStateDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: "#a3a3a3",
+  },
+  walkStateDotActive: {
+    backgroundColor: "#16a34a",
+  },
+  walkStateText: {
+    color: "#75694f",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  walkStateTextActive: {
+    color: "#13512a",
+  },
   dogMeta: {
     color: "#75694f",
     fontFamily: fonts.bold,
     fontSize: 12,
     lineHeight: 16,
     textTransform: "uppercase",
-  },
-  dogStatus: {
-    color: "#2463ff",
-    fontFamily: fonts.bold,
-    fontSize: 14,
   },
   statusCard: {
     minHeight: 190,

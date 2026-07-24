@@ -7,23 +7,30 @@ import {
   type CameraRef,
   type ViewStateChangeEvent,
 } from "@maplibre/maplibre-react-native";
-import type { Feature, LineString, Point } from "geojson";
 import * as Haptics from "expo-haptics";
+import { Image } from "expo-image";
 import * as Location from "expo-location";
-import { MapPin } from "lucide-react-native";
+import { useFocusEffect } from "expo-router";
+import type { Feature, LineString, Point } from "geojson";
+import { MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
+  type ImageSourcePropType,
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useWalkSession } from "@/src/context/walk-session-context";
 import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
+import { api, API_BASE_URL } from "@/src/lib/api";
 import {
   formatTime,
   getNextRunPointState,
@@ -40,6 +47,12 @@ type RunState = {
   locationError: string;
   startedAt: number | null;
   endedAt: number | null;
+};
+
+type WalkDog = {
+  id: string;
+  name: string;
+  image: ImageSourcePropType;
 };
 
 type Coordinate = Pick<RoutePoint, "latitude" | "longitude">;
@@ -130,12 +143,146 @@ const formatPace = (secondsPerKm: number) => {
 const MAP_ATTRIBUTION =
   process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim() ||
   "OpenFreeMap / OpenStreetMap contributors";
+const DEFAULT_DOG_IMAGE = require("@/assets/images/bg-home.webp");
 const START_MARKER_IMAGE = require("@/assets/images/inicio.webp");
 const DOG_MARKER_IMAGE = require("@/assets/images/dog-marker-badge.webp");
 const FINISH_MARKER_IMAGE = require("@/assets/images/termina.webp");
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const readText = (value: unknown) => {
+  if (typeof value === "number") {
+    return String(value);
+  }
+
+  return typeof value === "string" ? value.trim() : "";
+};
+
+const readDogsArray = (payload: unknown): unknown[] => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (!isRecord(payload)) {
+    return [];
+  }
+
+  if (Array.isArray(payload.data)) {
+    return payload.data;
+  }
+
+  if (isRecord(payload.data)) {
+    if (Array.isArray(payload.data.dogs)) {
+      return payload.data.dogs;
+    }
+
+    if (Array.isArray(payload.data.items)) {
+      return payload.data.items;
+    }
+  }
+
+  if (Array.isArray(payload.dogs)) {
+    return payload.dogs;
+  }
+
+  if (Array.isArray(payload.items)) {
+    return payload.items;
+  }
+
+  return [];
+};
+
+const toImageSource = (value: unknown): ImageSourcePropType => {
+  if (isRecord(value) && typeof value.uri === "string") {
+    return { uri: value.uri };
+  }
+
+  if (typeof value !== "string" || !value.trim()) {
+    return DEFAULT_DOG_IMAGE;
+  }
+
+  const uri = value.trim();
+
+  if (/^https?:\/\//.test(uri) || uri.startsWith("file:")) {
+    return { uri };
+  }
+
+  const baseUrl = API_BASE_URL.replace(/\/$/, "");
+  const imagePath = uri.replace(/^\//, "");
+
+  return { uri: baseUrl ? `${baseUrl}/${imagePath}` : uri };
+};
+
+const normalizeWalkDog = (value: unknown, index: number): WalkDog | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const id =
+    readText(value.id) ||
+    readText(value._id) ||
+    readText(value.dogId) ||
+    String(index);
+  const image =
+    value.avatarImageUrl ??
+    value.avatarUrl ??
+    value.avatar_url ??
+    value.imageUrl ??
+    value.image_url ??
+    value.photoUrl ??
+    value.photo_url ??
+    value.avatarImage ??
+    value.image;
+
+  return {
+    id,
+    name: readText(value.dogName) || readText(value.name) || "Perro",
+    image: toImageSource(image),
+  };
+};
+
+const normalizeWalkDogsResponse = (payload: unknown) =>
+  readDogsArray(payload).reduce<WalkDog[]>((items, value, index) => {
+    const dog = normalizeWalkDog(value, index);
+
+    if (dog) {
+      items.push(dog);
+    }
+
+    return items;
+  }, []);
+
+const buildWalkPayload = (run: RunState, endedAt: number) => {
+  const startedAt = run.startedAt ?? endedAt;
+  const durationSeconds = Math.max(
+    run.elapsedSeconds,
+    Math.round((endedAt - startedAt) / 1000),
+  );
+  const distanceMeters = Math.round(run.distanceKm * 1000);
+  const durationHours = durationSeconds / 3600;
+  const avgSpeed =
+    durationHours > 0 ? Number((run.distanceKm / durationHours).toFixed(2)) : 0;
+
+  return {
+    startedAt: new Date(startedAt).toISOString(),
+    endedAt: new Date(endedAt).toISOString(),
+    durationSeconds,
+    distanceMeters,
+    avgSpeed,
+    routePoints: run.routePoints.map((point) => ({
+      latitude: point.latitude,
+      longitude: point.longitude,
+      accuracyMeters: point.accuracy,
+      speedKmh: point.speedKmh,
+      timestamp: new Date(point.timestamp).toISOString(),
+    })),
+  };
+};
+
 export function RunTrackerScreen() {
   const insets = useSafeAreaInsets();
+  const { finishDogWalk, startDogWalk } = useWalkSession();
   const cameraRef = useRef<CameraRef | null>(null);
   const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
   const locationSubscriptionRef = useRef<Location.LocationSubscription | null>(
@@ -143,7 +290,45 @@ export function RunTrackerScreen() {
   );
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isSavingWalk, setIsSavingWalk] = useState(false);
   const [run, setRun] = useState(createRunState);
+  const [availableDogs, setAvailableDogs] = useState<WalkDog[]>([]);
+  const [selectedDog, setSelectedDog] = useState<WalkDog | null>(null);
+  const [loadingDogs, setLoadingDogs] = useState(false);
+  const [dogPickerVisible, setDogPickerVisible] = useState(false);
+  const [dogPickerError, setDogPickerError] = useState("");
+
+  const loadDogs = useCallback(async (signal?: AbortSignal) => {
+    setLoadingDogs(true);
+    setDogPickerError("");
+
+    try {
+      const res = await api.get("/dogs", { signal });
+
+      if (signal?.aborted) {
+        return;
+      }
+
+      const nextDogs = normalizeWalkDogsResponse(res.data);
+      setAvailableDogs(nextDogs);
+      setSelectedDog((currentDog) => {
+        if (!currentDog) {
+          return currentDog;
+        }
+
+        return nextDogs.find((dog) => dog.id === currentDog.id) ?? currentDog;
+      });
+    } catch {
+      if (!signal?.aborted) {
+        setAvailableDogs([]);
+        setDogPickerError("No hemos podido cargar tus perros.");
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setLoadingDogs(false);
+      }
+    }
+  }, []);
 
   const clearLocationWatch = useCallback(() => {
     locationSubscriptionRef.current?.remove();
@@ -151,8 +336,22 @@ export function RunTrackerScreen() {
   }, []);
 
   useEffect(() => {
-    return clearLocationWatch;
-  }, [clearLocationWatch]);
+    return () => {
+      clearLocationWatch();
+      finishDogWalk();
+    };
+  }, [clearLocationWatch, finishDogWalk]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      void loadDogs(controller.signal);
+
+      return () => {
+        controller.abort();
+      };
+    }, [loadDogs]),
+  );
 
   useEffect(() => {
     if (!isRunning) return undefined;
@@ -196,7 +395,39 @@ export function RunTrackerScreen() {
     }
   };
 
+  const openDogPicker = () => {
+    if (isRunning || isSavingWalk) {
+      return;
+    }
+
+    setDogPickerVisible(true);
+
+    if (!loadingDogs && availableDogs.length === 0) {
+      void loadDogs();
+    }
+  };
+
+  const handleSelectDog = (dog: WalkDog) => {
+    setSelectedDog(dog);
+    setDogPickerVisible(false);
+    setRun((previous) => ({
+      ...previous,
+      locationError: "",
+    }));
+  };
+
   const startRun = async () => {
+    const dog = selectedDog;
+
+    if (!dog) {
+      setRun((previous) => ({
+        ...previous,
+        locationError: "Anade un perro antes de empezar el paseo.",
+      }));
+      openDogPicker();
+      return;
+    }
+
     setIsStarting(true);
     clearLocationWatch();
 
@@ -248,6 +479,7 @@ export function RunTrackerScreen() {
       );
 
       setIsRunning(true);
+      startDogWalk(dog.id);
       triggerHaptic();
     } catch (error) {
       setRun((previous) => ({
@@ -262,25 +494,63 @@ export function RunTrackerScreen() {
     }
   };
 
-  const finishRun = () => {
+  const finishRun = async () => {
+    if (isSavingWalk) {
+      return;
+    }
+
+    const dog = selectedDog;
+    const endedAt = Date.now();
+    const finishedRun = {
+      ...run,
+      endedAt,
+    };
+
     clearLocationWatch();
-    setRun((previous) => ({
-      ...previous,
-      endedAt: Date.now(),
-    }));
+    setRun(finishedRun);
     setIsRunning(false);
+    finishDogWalk(dog?.id);
     triggerHaptic();
+
+    if (!dog) {
+      return;
+    }
+
+    setIsSavingWalk(true);
+
+    try {
+      await api.post(
+        `/dogs/${encodeURIComponent(dog.id)}/walks`,
+        buildWalkPayload(finishedRun, endedAt),
+      );
+      setRun((previous) => ({
+        ...previous,
+        locationError: "",
+      }));
+    } catch {
+      setRun((previous) => ({
+        ...previous,
+        locationError: "No hemos podido guardar el paseo de este perro.",
+      }));
+    } finally {
+      setIsSavingWalk(false);
+    }
   };
 
   const resetRun = () => {
+    if (isSavingWalk) {
+      return;
+    }
+
     clearLocationWatch();
     setIsRunning(false);
+    finishDogWalk(selectedDog?.id);
     setRun(createRunState());
   };
 
   const toggleRun = () => {
     if (isRunning) {
-      finishRun();
+      void finishRun();
       return;
     }
 
@@ -336,6 +606,8 @@ export function RunTrackerScreen() {
     ? routeCoordinates.length > 0
       ? "En paseo"
       : "Buscando GPS"
+    : isSavingWalk
+      ? "Guardando paseo"
     : run.elapsedSeconds > 0
       ? "Paseo terminado"
       : "Listo para pasear";
@@ -521,15 +793,48 @@ export function RunTrackerScreen() {
         </View>
       ) : null}
 
+      <View style={[styles.dogDock, { bottom: insets.bottom + 276 }]}>
+        {selectedDog ? (
+          <Pressable
+            accessibilityLabel="Cambiar perro del paseo"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isRunning || isSavingWalk }}
+            disabled={isRunning || isSavingWalk}
+            style={styles.selectedDogAvatarButton}
+            onPress={openDogPicker}
+          >
+            <Image
+              source={selectedDog.image}
+              style={styles.selectedDogAvatarImage}
+              contentFit="cover"
+            />
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          accessibilityLabel="Anadir perro al paseo"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isRunning || isSavingWalk }}
+          disabled={isRunning || isSavingWalk}
+          style={[
+            styles.addDogButton,
+            isRunning || isSavingWalk ? styles.addDogButtonDisabled : undefined,
+          ]}
+          onPress={openDogPicker}
+        >
+          <Plus size={26} color="#171717" strokeWidth={3} />
+        </Pressable>
+      </View>
+
       <Pressable
         accessibilityRole="button"
-        style={[styles.gpsButton, { bottom: insets.bottom + 340 }]}
+        style={[styles.gpsButton, { bottom: insets.bottom + 396 }]}
         onPress={centerMap}
       >
         <MapPin size={26} color="#171717" fill="#ff4a18" strokeWidth={3} />
       </Pressable>
 
-      <View style={[styles.zoomControls, { bottom: insets.bottom + 220 }]}>
+      <View style={[styles.zoomControls, { bottom: insets.bottom + 276 }]}>
         <Pressable
           accessibilityLabel="Acercar mapa"
           accessibilityRole="button"
@@ -562,15 +867,15 @@ export function RunTrackerScreen() {
 
         <View style={styles.actionRow}>
           <Pressable
-            disabled={isStarting}
+            disabled={isStarting || isSavingWalk}
             style={[
               styles.primaryButton,
               isRunning ? styles.primaryButtonActive : undefined,
-              isStarting ? styles.buttonDisabled : undefined,
+              isStarting || isSavingWalk ? styles.buttonDisabled : undefined,
             ]}
             onPress={toggleRun}
           >
-            {isStarting ? (
+            {isStarting || isSavingWalk ? (
               <ActivityIndicator color="#ffffff" />
             ) : (
               <Text style={styles.primaryButtonText}>
@@ -580,7 +885,14 @@ export function RunTrackerScreen() {
           </Pressable>
 
           {hasRunData ? (
-            <Pressable style={styles.resetButton} onPress={resetRun}>
+            <Pressable
+              disabled={isSavingWalk}
+              style={[
+                styles.resetButton,
+                isSavingWalk ? styles.buttonDisabled : undefined,
+              ]}
+              onPress={resetRun}
+            >
               <Text style={styles.resetButtonText}>Reset</Text>
             </Pressable>
           ) : null}
@@ -588,6 +900,102 @@ export function RunTrackerScreen() {
 
         <Text style={styles.attributionText}>{MAP_ATTRIBUTION}</Text>
       </View>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={dogPickerVisible}
+        onRequestClose={() => setDogPickerVisible(false)}
+      >
+        <View style={styles.dogPickerRoot}>
+          <Pressable
+            accessibilityLabel="Cerrar selector de perros"
+            style={styles.dogPickerBackdrop}
+            onPress={() => setDogPickerVisible(false)}
+          />
+          <View style={[styles.dogPickerPanel, { paddingBottom: insets.bottom + 18 }]}>
+            <View style={styles.dogPickerHeader}>
+              <Text style={styles.dogPickerTitle}>Elegir perro</Text>
+              <Pressable
+                accessibilityLabel="Cerrar selector"
+                accessibilityRole="button"
+                hitSlop={8}
+                style={styles.dogPickerCloseButton}
+                onPress={() => setDogPickerVisible(false)}
+              >
+                <X size={18} color="#171717" strokeWidth={3} />
+              </Pressable>
+            </View>
+
+            {loadingDogs ? (
+              <View style={styles.dogPickerStatus}>
+                <ActivityIndicator color="#ff4a18" />
+                <Text style={styles.dogPickerStatusText}>Cargando perros</Text>
+              </View>
+            ) : null}
+
+            {!loadingDogs && dogPickerError ? (
+              <View style={styles.dogPickerStatus}>
+                <Text style={styles.dogPickerStatusText}>{dogPickerError}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.dogPickerRetryButton}
+                  onPress={() => void loadDogs()}
+                >
+                  <Text style={styles.dogPickerRetryText}>Reintentar</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {!loadingDogs && !dogPickerError ? (
+              availableDogs.length > 0 ? (
+                <ScrollView
+                  style={styles.dogPickerList}
+                  contentContainerStyle={styles.dogPickerListContent}
+                >
+                  {availableDogs.map((dog) => {
+                    const isSelected = selectedDog?.id === dog.id;
+
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        key={dog.id}
+                        style={[
+                          styles.dogPickerItem,
+                          isSelected ? styles.dogPickerItemSelected : undefined,
+                        ]}
+                        onPress={() => handleSelectDog(dog)}
+                      >
+                        <View style={styles.dogPickerImageFrame}>
+                          <Image
+                            source={dog.image}
+                            style={styles.dogPickerImage}
+                            contentFit="cover"
+                          />
+                        </View>
+                        <View style={styles.dogPickerItemInfo}>
+                          <Text style={styles.dogPickerItemName} numberOfLines={1}>
+                            {dog.name}
+                          </Text>
+                          <Text style={styles.dogPickerItemStatus} numberOfLines={1}>
+                            {isSelected ? "Seleccionado" : "Listo para paseo"}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : (
+                <View style={styles.dogPickerStatus}>
+                  <Text style={styles.dogPickerStatusText}>
+                    No tienes perros registrados.
+                  </Text>
+                </View>
+              )
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -643,6 +1051,45 @@ const styles = StyleSheet.create({
     color: "#ff4a18",
     fontFamily: fonts.bold,
     fontSize: 13,
+  },
+  dogDock: {
+    position: "absolute",
+    left: 16,
+    gap: 8,
+    alignItems: "flex-start",
+  },
+  selectedDogAvatarButton: {
+    position: "relative",
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 15,
+    padding: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.96)",
+    boxShadow: "3px 3px 0 #ff4a18",
+  },
+  selectedDogAvatarImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 8,
+    backgroundColor: "#fff8f6",
+  },
+  addDogButton: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderRadius: 15,
+    backgroundColor: "rgba(255, 255, 255, 0.96)",
+    boxShadow: "3px 3px 0 #ff4a18",
+  },
+  addDogButtonDisabled: {
+    opacity: 0.45,
   },
   gpsButton: {
     position: "absolute",
@@ -778,6 +1225,132 @@ const styles = StyleSheet.create({
     color: "#75694f",
     fontFamily: fonts.bold,
     fontSize: 9,
+  },
+  dogPickerRoot: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  dogPickerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(23, 23, 23, 0.32)",
+  },
+  dogPickerPanel: {
+    gap: 12,
+    borderWidth: 3,
+    borderColor: "#171717",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 14,
+    backgroundColor: "#fff8f6",
+    boxShadow: "0 7px 0 #2463ff",
+  },
+  dogPickerHeader: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  dogPickerTitle: {
+    flex: 1,
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  dogPickerCloseButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    backgroundColor: "#ffffff",
+  },
+  dogPickerStatus: {
+    minHeight: 108,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: "#ffffff",
+  },
+  dogPickerStatusText: {
+    color: "#4f4633",
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    lineHeight: 18,
+    textAlign: "center",
+  },
+  dogPickerRetryButton: {
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    backgroundColor: "#ff4a18",
+  },
+  dogPickerRetryText: {
+    color: "#ffffff",
+    fontFamily: fonts.bold,
+    fontSize: 14,
+  },
+  dogPickerList: {
+    maxHeight: 318,
+  },
+  dogPickerListContent: {
+    gap: 10,
+    paddingBottom: 2,
+  },
+  dogPickerItem: {
+    minHeight: 74,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 16,
+    padding: 9,
+    backgroundColor: "#ffffff",
+  },
+  dogPickerItemSelected: {
+    backgroundColor: "#dcf4e7",
+  },
+  dogPickerImageFrame: {
+    width: 54,
+    height: 54,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "#171717",
+    borderRadius: 14,
+    backgroundColor: "#fff8f6",
+  },
+  dogPickerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  dogPickerItemInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  dogPickerItemName: {
+    color: "#171717",
+    fontFamily: fonts.bold,
+    fontSize: 17,
+    lineHeight: 21,
+  },
+  dogPickerItemStatus: {
+    color: "#75694f",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    lineHeight: 15,
   },
 });
 
