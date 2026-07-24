@@ -2,13 +2,14 @@ import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 export default function NotFoundRoute() {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.eyebrow}>Error 404</Text>
-        <Text style={styles.title}>Pagina no encontrada</Text>
+        <Text style={styles.title}>Página no encontrada</Text>
         <Text style={styles.copy}>
           La ruta que buscas se ha salido del recorrido. Vuelve al inicio para
           seguir registrando carreras.
@@ -28,46 +29,44 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   card: {
     gap: 14,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 24,
     padding: 22,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   eyebrow: {
-    color: "#ff4a18",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 12,
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   title: {
-    color: "#2463ff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 28,
   },
   copy: {
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 16,
     lineHeight: 23,
   },
   button: {
     alignItems: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderRadius: 18,
     paddingVertical: 14,
-    backgroundColor: "#ff4a18",
-    boxShadow: "4px 4px 0 #171717",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   buttonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 16,
   },

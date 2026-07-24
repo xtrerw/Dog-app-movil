@@ -38,6 +38,7 @@ import {
   type RoutePoint,
 } from "@/src/lib/run-metrics";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 type RunState = {
   routePoints: RoutePoint[];
@@ -687,7 +688,7 @@ export function RunTrackerScreen() {
         compass={false}
         logo={false}
         scaleBar={false}
-        tintColor="#ff4a18"
+        tintColor={kawaii.primaryDark}
         onRegionDidChange={handleRegionDidChange}
       >
         <Camera
@@ -714,7 +715,7 @@ export function RunTrackerScreen() {
                 "line-join": "round",
               }}
               paint={{
-                "line-color": "#171717",
+                "line-color": kawaii.text,
                 "line-width": 10,
               }}
             />
@@ -726,7 +727,7 @@ export function RunTrackerScreen() {
                 "line-join": "round",
               }}
               paint={{
-                "line-color": "#ff4a18",
+                "line-color": kawaii.orange,
                 "line-width": 6,
               }}
             />
@@ -822,7 +823,7 @@ export function RunTrackerScreen() {
           ]}
           onPress={openDogPicker}
         >
-          <Plus size={26} color="#171717" strokeWidth={3} />
+          <Plus size={26} color={kawaii.text} strokeWidth={2.8} />
         </Pressable>
       </View>
 
@@ -831,7 +832,12 @@ export function RunTrackerScreen() {
         style={[styles.gpsButton, { bottom: insets.bottom + 396 }]}
         onPress={centerMap}
       >
-        <MapPin size={26} color="#171717" fill="#ff4a18" strokeWidth={3} />
+        <MapPin
+          size={26}
+          color={kawaii.text}
+          fill={kawaii.primary}
+          strokeWidth={2.8}
+        />
       </Pressable>
 
       <View style={[styles.zoomControls, { bottom: insets.bottom + 276 }]}>
@@ -876,7 +882,7 @@ export function RunTrackerScreen() {
             onPress={toggleRun}
           >
             {isStarting || isSavingWalk ? (
-              <ActivityIndicator color="#ffffff" />
+              <ActivityIndicator color={kawaii.text} />
             ) : (
               <Text style={styles.primaryButtonText}>
                 {isRunning ? "Terminar paseo" : "Empezar paseo"}
@@ -923,13 +929,13 @@ export function RunTrackerScreen() {
                 style={styles.dogPickerCloseButton}
                 onPress={() => setDogPickerVisible(false)}
               >
-                <X size={18} color="#171717" strokeWidth={3} />
+                <X size={18} color={kawaii.text} strokeWidth={2.8} />
               </Pressable>
             </View>
 
             {loadingDogs ? (
               <View style={styles.dogPickerStatus}>
-                <ActivityIndicator color="#ff4a18" />
+                <ActivityIndicator color={kawaii.primaryDark} />
                 <Text style={styles.dogPickerStatusText}>Cargando perros</Text>
               </View>
             ) : null}
@@ -1003,7 +1009,7 @@ export function RunTrackerScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#f5f0e6",
+    backgroundColor: kawaii.background,
   },
   map: {
     ...StyleSheet.absoluteFillObject,
@@ -1015,12 +1021,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
     paddingHorizontal: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.94)",
-    boxShadow: "3px 3px 0 #171717",
+    backgroundColor: "rgba(255, 254, 248, 0.95)",
+    boxShadow: kawaii.softShadow,
   },
   liveDot: {
     width: 10,
@@ -1032,7 +1038,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#16a34a",
   },
   statusText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 13,
   },
@@ -1040,15 +1046,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 16,
     right: 16,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     padding: 12,
-    backgroundColor: "#fff8f6",
-    boxShadow: "3px 3px 0 #171717",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   noticeText: {
-    color: "#ff4a18",
+    color: kawaii.danger,
     fontFamily: fonts.bold,
     fontSize: 13,
   },
@@ -1064,29 +1070,29 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     padding: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
-    boxShadow: "3px 3px 0 #ff4a18",
+    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    boxShadow: kawaii.softShadow,
   },
   selectedDogAvatarImage: {
     width: "100%",
     height: "100%",
     borderRadius: 8,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.surfaceWarm,
   },
   addDogButton: {
     width: 56,
     height: 56,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 15,
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
-    boxShadow: "3px 3px 0 #ff4a18",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
+    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    boxShadow: kawaii.softShadow,
   },
   addDogButtonDisabled: {
     opacity: 0.45,
@@ -1098,22 +1104,22 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
-    boxShadow: "3px 3px 0 #171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
+    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    boxShadow: kawaii.softShadow,
   },
   zoomControls: {
     position: "absolute",
     right: 16,
     width: 48,
     overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
-    boxShadow: "3px 3px 0 #171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
+    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    boxShadow: kawaii.softShadow,
   },
   zoomButton: {
     width: 44,
@@ -1122,7 +1128,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   zoomButtonText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 28,
     lineHeight: 30,
@@ -1130,19 +1136,19 @@ const styles = StyleSheet.create({
   },
   zoomDivider: {
     height: 2,
-    backgroundColor: "#171717",
+    backgroundColor: kawaii.border,
   },
   bottomPanel: {
     position: "absolute",
     left: 14,
     right: 14,
     gap: 14,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 24,
     padding: 14,
-    backgroundColor: "rgba(255, 248, 246, 0.96)",
-    boxShadow: "0 7px 0 #2463ff",
+    backgroundColor: "rgba(255, 254, 248, 0.96)",
+    boxShadow: kawaii.liftShadow,
   },
   statsRow: {
     flexDirection: "row",
@@ -1152,27 +1158,27 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 76,
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 16,
     paddingHorizontal: 8,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.backgroundWarm,
   },
   statLabel: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 10,
     textTransform: "uppercase",
   },
   statValue: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 25,
     lineHeight: 29,
     fontVariant: ["tabular-nums"],
   },
   statUnit: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 11,
   },
@@ -1185,18 +1191,17 @@ const styles = StyleSheet.create({
     minHeight: 60,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 0,
     borderRadius: 999,
     paddingHorizontal: 14,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 6px 0 #171717",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   primaryButtonActive: {
-    backgroundColor: "#13512a",
+    backgroundColor: kawaii.green,
   },
   primaryButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 18,
     textAlign: "center",
@@ -1206,14 +1211,13 @@ const styles = StyleSheet.create({
     minHeight: 60,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 0,
     borderRadius: 999,
-    backgroundColor: "#2463ff",
-    boxShadow: "0 6px 0 #171717",
+    backgroundColor: kawaii.cardAccent,
+    boxShadow: kawaii.softShadow,
   },
   resetButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 14,
   },
@@ -1222,7 +1226,7 @@ const styles = StyleSheet.create({
   },
   attributionText: {
     alignSelf: "flex-end",
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 9,
   },
@@ -1232,17 +1236,17 @@ const styles = StyleSheet.create({
   },
   dogPickerBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(23, 23, 23, 0.32)",
+    backgroundColor: "rgba(61, 52, 41, 0.25)",
   },
   dogPickerPanel: {
     gap: 12,
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 14,
-    backgroundColor: "#fff8f6",
-    boxShadow: "0 7px 0 #2463ff",
+    backgroundColor: kawaii.background,
+    boxShadow: kawaii.liftShadow,
   },
   dogPickerHeader: {
     minHeight: 36,
@@ -1253,7 +1257,7 @@ const styles = StyleSheet.create({
   },
   dogPickerTitle: {
     flex: 1,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 20,
     lineHeight: 24,
@@ -1263,24 +1267,24 @@ const styles = StyleSheet.create({
     height: 34,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   dogPickerStatus: {
     minHeight: 108,
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     padding: 14,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   dogPickerStatusText: {
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 14,
     lineHeight: 18,
@@ -1290,14 +1294,14 @@ const styles = StyleSheet.create({
     minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
     paddingHorizontal: 14,
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.primary,
   },
   dogPickerRetryText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 14,
   },
@@ -1313,23 +1317,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     padding: 9,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   dogPickerItemSelected: {
-    backgroundColor: "#dcf4e7",
+    backgroundColor: kawaii.mint,
   },
   dogPickerImageFrame: {
     width: 54,
     height: 54,
     overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 14,
-    backgroundColor: "#fff8f6",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 16,
+    backgroundColor: kawaii.surfaceWarm,
   },
   dogPickerImage: {
     width: "100%",
@@ -1341,16 +1345,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   dogPickerItemName: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 17,
     lineHeight: 21,
   },
   dogPickerItemStatus: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     lineHeight: 15,
   },
 });
-

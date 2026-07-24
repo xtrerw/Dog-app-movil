@@ -24,6 +24,7 @@ import {
 import { useAuth } from "@/src/context/auth-context";
 import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 const avatarImage = require("@/assets/images/bg-home.webp");
 const dogTypes = ["Peque\u00f1o", "Mediano", "Grande"];
@@ -191,7 +192,7 @@ export function DogRegisterScreen() {
           {!loadingUser ? (
             <Link href="/login" asChild>
               <Pressable style={styles.primaryButton}>
-                <LogIn size={20} color="#ffffff" strokeWidth={3} />
+                <LogIn size={20} color={kawaii.text} strokeWidth={2.8} />
                 <Text style={styles.primaryButtonText}>{loginButtonLabel}</Text>
               </Pressable>
             </Link>
@@ -266,8 +267,8 @@ export function DogRegisterScreen() {
                     >
                       <Icon
                         size={16}
-                        color={selected ? "#ffffff" : "#171717"}
-                        strokeWidth={3}
+                        color={kawaii.text}
+                        strokeWidth={2.8}
                       />
                       <Text
                         style={[
@@ -373,7 +374,7 @@ export function DogRegisterScreen() {
           <Text style={styles.primaryButtonText}>
             {saving ? "Guardando..." : "Completar registro"}
           </Text>
-          <CheckCircle2 size={22} color="#ffffff" strokeWidth={3} />
+          <CheckCircle2 size={22} color={kawaii.text} strokeWidth={2.8} />
         </Pressable>
       </View>
     </ScrollView>
@@ -385,34 +386,34 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: 16,
     paddingBottom: 36,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   card: {
     gap: 20,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 26,
     padding: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.liftShadow,
   },
   authCard: {
     gap: 14,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 24,
     padding: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   authTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 30,
     lineHeight: 33,
   },
   authText: {
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 15,
     lineHeight: 21,
@@ -422,7 +423,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   avatarLabel: {
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 13,
     textTransform: "uppercase",
@@ -432,13 +433,13 @@ const styles = StyleSheet.create({
     height: 128,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 2,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.surfaceWarm,
   },
   avatarButtonReady: {
-    borderColor: "#ff4a18",
+    borderColor: kawaii.primaryDark,
   },
   avatarImage: {
     width: "100%",
@@ -464,11 +465,11 @@ const styles = StyleSheet.create({
     height: 42,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 2,
+    borderColor: kawaii.surface,
     borderRadius: 999,
-    backgroundColor: "#ff4a18",
-    boxShadow: "3px 3px 0 #2463ff",
+    backgroundColor: kawaii.primaryDark,
+    boxShadow: kawaii.softShadow,
   },
   form: {
     gap: 14,
@@ -477,22 +478,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
   },
   input: {
     minHeight: 56,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     paddingHorizontal: 16,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 16,
-    backgroundColor: "#fff8f6",
-    boxShadow: "4px 4px 0 #171717",
+    backgroundColor: kawaii.backgroundWarm,
+    boxShadow: kawaii.softShadow,
   },
   ageRow: {
     flexDirection: "row",
@@ -514,24 +515,24 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     paddingHorizontal: 8,
-    backgroundColor: "#ffffff",
-    boxShadow: "4px 4px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   selectedAgeUnit: {
-    backgroundColor: "#2463ff",
+    backgroundColor: kawaii.primary,
   },
   ageUnitText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 13,
     textAlign: "center",
   },
   selectedAgeUnitText: {
-    color: "#ffffff",
+    color: kawaii.text,
   },
   rowFields: {
     gap: 14,
@@ -550,23 +551,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     paddingHorizontal: 10,
-    backgroundColor: "#ffffff",
-    boxShadow: "4px 4px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   selectedSegment: {
-    backgroundColor: "#2463ff",
+    backgroundColor: kawaii.primary,
   },
   segmentText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 14,
   },
   selectedSegmentText: {
-    color: "#ffffff",
+    color: kawaii.text,
   },
   typeRow: {
     flexDirection: "row",
@@ -577,24 +578,24 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     paddingHorizontal: 8,
-    backgroundColor: "#ffffff",
-    boxShadow: "4px 4px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   selectedType: {
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.cardAccent,
   },
   typeText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 13,
     textAlign: "center",
   },
   selectedTypeText: {
-    color: "#ffffff",
+    color: kawaii.text,
   },
   progressBlock: {
     gap: 8,
@@ -606,13 +607,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   progressTitle: {
-    color: "#ff4a18",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 14,
     textTransform: "uppercase",
   },
   progressPercent: {
-    color: "#ff4a18",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 17,
     fontVariant: ["tabular-nums"],
@@ -620,18 +621,18 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 16,
     overflow: "hidden",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.backgroundWarm,
   },
   progressFill: {
     height: "100%",
     borderRadius: 999,
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.primary,
   },
   message: {
-    color: "#ff4a18",
+    color: kawaii.danger,
     fontFamily: fonts.bold,
     fontSize: 14,
     lineHeight: 20,
@@ -642,18 +643,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderRadius: 18,
     paddingHorizontal: 18,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 7px 0 #2463ff",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   disabledButton: {
     opacity: 0.72,
   },
   primaryButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 21,
   },

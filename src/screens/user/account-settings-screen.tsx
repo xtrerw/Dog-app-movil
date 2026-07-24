@@ -1,6 +1,5 @@
 import { Link, router } from "expo-router";
 import {
-  ChevronRight,
   CircleHelp,
   FileText,
   LogOut,
@@ -10,13 +9,37 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 const privacyTitle = "Pol\u00edtica de privacidad";
 const privacyCopy = "Datos, ubicaci\u00f3n y control de permisos.";
 const helpTitle = "Centro de ayuda";
 const helpCopy = "Guía en 3 pasos para registrar paseos.";
 const signOutTitle = "Cerrar sesi\u00f3n";
-const signOutCopy = "Salir de esta cuenta.";
+
+const settingsItems = [
+  {
+    href: "/help",
+    title: helpTitle,
+    description: helpCopy,
+    Icon: CircleHelp,
+    iconStyle: "settingIconGreen",
+  },
+  {
+    href: "/privacy",
+    title: privacyTitle,
+    description: privacyCopy,
+    Icon: ShieldCheck,
+    iconStyle: "settingIconBlue",
+  },
+  {
+    href: "/terms",
+    title: "Condiciones de uso",
+    description: "Reglas de uso responsable de PePi Dogo.",
+    Icon: FileText,
+    iconStyle: "settingIconOrange",
+  },
+] as const;
 
 export function AccountSettingsScreen() {
   const { user, signOut } = useAuth();
@@ -41,46 +64,19 @@ export function AccountSettingsScreen() {
       </View>
 
       <View style={styles.settingsList}>
-        <Link href="/help" asChild>
-          <Pressable style={styles.settingItem}>
-            <View style={[styles.settingIcon, styles.settingIconGreen]}>
-              <CircleHelp size={22} color="#ffffff" strokeWidth={3} />
-            </View>
-            <View style={styles.settingTextBlock}>
-              <Text style={styles.settingTitle}>{helpTitle}</Text>
-              <Text style={styles.settingDescription}>{helpCopy}</Text>
-            </View>
-            <ChevronRight size={22} color="#171717" strokeWidth={3} />
-          </Pressable>
-        </Link>
-
-        <Link href="/privacy" asChild>
-          <Pressable style={styles.settingItem}>
-            <View style={[styles.settingIcon, styles.settingIconBlue]}>
-              <ShieldCheck size={22} color="#ffffff" strokeWidth={3} />
-            </View>
-            <View style={styles.settingTextBlock}>
-              <Text style={styles.settingTitle}>{privacyTitle}</Text>
-              <Text style={styles.settingDescription}>{privacyCopy}</Text>
-            </View>
-            <ChevronRight size={22} color="#171717" strokeWidth={3} />
-          </Pressable>
-        </Link>
-
-        <Link href="/terms" asChild>
-          <Pressable style={styles.settingItem}>
-            <View style={[styles.settingIcon, styles.settingIconOrange]}>
-              <FileText size={22} color="#ffffff" strokeWidth={3} />
-            </View>
-            <View style={styles.settingTextBlock}>
-              <Text style={styles.settingTitle}>Condiciones de uso</Text>
-              <Text style={styles.settingDescription}>
-                Reglas de uso responsable de PePi Dogo.
-              </Text>
-            </View>
-            <ChevronRight size={22} color="#171717" strokeWidth={3} />
-          </Pressable>
-        </Link>
+        {settingsItems.map(({ href, title, description, Icon, iconStyle }) => (
+          <Link href={href} asChild key={title}>
+            <Pressable style={styles.settingItem}>
+              <View style={[styles.settingIcon, styles[iconStyle]]}>
+                <Icon size={23} color={kawaii.text} strokeWidth={2.6} />
+              </View>
+              <View style={styles.settingTextBlock}>
+                <Text style={styles.settingTitle}>{title}</Text>
+                <Text style={styles.settingDescription}>{description}</Text>
+              </View>
+            </Pressable>
+          </Link>
+        ))}
 
         {isLoggedIn ? (
           <Pressable
@@ -88,14 +84,8 @@ export function AccountSettingsScreen() {
             style={[styles.settingItem, styles.signOutItem]}
             onPress={handleSignOut}
           >
-            <View style={[styles.settingIcon, styles.settingIconSignOut]}>
-              <LogOut size={21} color="#ffffff" strokeWidth={3} />
-            </View>
-            <View style={styles.settingTextBlock}>
-              <Text style={styles.settingTitle}>{signOutTitle}</Text>
-              <Text style={styles.settingDescription}>{signOutCopy}</Text>
-            </View>
-            <ChevronRight size={22} color="#171717" strokeWidth={3} />
+            <LogOut size={20} color={kawaii.text} strokeWidth={2.8} />
+            <Text style={styles.signOutTitle}>{signOutTitle}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -109,84 +99,95 @@ const styles = StyleSheet.create({
     gap: 22,
     padding: 18,
     paddingBottom: 36,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.background,
   },
   headerBlock: {
     gap: 7,
     paddingTop: 8,
   },
   eyebrow: {
-    color: "#2463ff",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 13,
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   title: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 36,
     lineHeight: 39,
   },
   description: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 15,
     lineHeight: 21,
   },
   settingsList: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   settingItem: {
-    minHeight: 90,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 2,
-    borderColor: "#ece6dd",
-    borderRadius: 8,
-    padding: 14,
-    backgroundColor: "#fffdf9",
-    boxShadow: "0 6px 14px rgba(23, 23, 23, 0.07)",
-  },
-  signOutItem: {
-    backgroundColor: "#fffdf9",
-  },
-  settingIcon: {
-    width: 46,
-    height: 46,
+    width: "47%",
+    minHeight: 134,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 999,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 22,
+    padding: 14,
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
+  },
+  signOutItem: {
+    width: "100%",
+    minHeight: 62,
+    flexDirection: "row",
+    borderRadius: 18,
+    backgroundColor: kawaii.primary,
+  },
+  settingIcon: {
+    width: 58,
+    height: 58,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
   },
   settingIconGreen: {
-    backgroundColor: "#13512a",
+    backgroundColor: kawaii.mint,
   },
   settingIconBlue: {
-    backgroundColor: "#2463ff",
+    backgroundColor: kawaii.blue,
   },
   settingIconOrange: {
-    backgroundColor: "#ff4a18",
-  },
-  settingIconSignOut: {
-    backgroundColor: "#ad2c00",
+    backgroundColor: kawaii.cardAccent,
   },
   settingTextBlock: {
-    flex: 1,
+    alignItems: "center",
     gap: 4,
   },
   settingTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
-    fontSize: 17,
+    fontSize: 15,
     lineHeight: 20,
+    textAlign: "center",
   },
   settingDescription: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: "center",
+  },
+  signOutTitle: {
+    color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 16,
   },
 });

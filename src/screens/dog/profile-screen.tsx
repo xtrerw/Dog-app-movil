@@ -17,6 +17,7 @@ import {
 
 import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 const dogImage = require("@/assets/images/bg-home.webp");
 
@@ -226,21 +227,21 @@ const buildTodayMetrics = (today: WalkResponseTodayDto): DogMetric[] => {
       value: formatDecimal(distanceKm),
       unit: "km",
       fillPercent: getMetricFillPercent(distanceKm, 10),
-      color: "#ff4a18",
+      color: kawaii.orange,
     },
     {
       label: "Tiempo hoy",
       value: formatDurationHours(today.totalDurationSeconds),
       unit: "h",
       fillPercent: getMetricFillPercent(durationHours, 2),
-      color: "#2463ff",
+      color: kawaii.primaryDark,
     },
     {
       label: "Velocidad media",
       value: formatDecimal(speedKmh),
       unit: "km/h",
       fillPercent: getMetricFillPercent(speedKmh, 12),
-      color: "#ffd34f",
+      color: kawaii.primary,
     },
   ];
 };
@@ -615,7 +616,7 @@ export function ProfileScreen() {
       >
         <Stack.Screen options={{ title: "Detalle" }} />
         <View style={styles.statusCard}>
-          {loadingDog ? <ActivityIndicator color="#ff4a18" /> : null}
+          {loadingDog ? <ActivityIndicator color={kawaii.primaryDark} /> : null}
           <Text style={styles.statusTitle}>
             {loadingDog ? "Cargando perro" : loadError || "No encontramos este perro."}
           </Text>
@@ -650,7 +651,7 @@ export function ProfileScreen() {
                 hitSlop={10}
                 style={styles.headerHelpButton}
               >
-                <CircleQuestionMark color="#171717" size={29} strokeWidth={2.7} />
+                <CircleQuestionMark color={kawaii.text} size={29} strokeWidth={2.7} />
               </Pressable>
             </Link>
           ),
@@ -685,9 +686,9 @@ export function ProfileScreen() {
                     style={styles.nameSaveButton}
                   >
                     {savingName ? (
-                      <ActivityIndicator color="#171717" size="small" />
+                      <ActivityIndicator color={kawaii.text} size="small" />
                     ) : (
-                      <Check color="#171717" size={15} strokeWidth={3} />
+                      <Check color={kawaii.text} size={15} strokeWidth={3} />
                     )}
                   </Pressable>
                   <Pressable
@@ -713,7 +714,7 @@ export function ProfileScreen() {
                     onPress={handleStartNameEdit}
                     style={styles.nameEditButton}
                   >
-                    <Pencil color="#171717" size={12} strokeWidth={3} />
+                    <Pencil color={kawaii.text} size={12} strokeWidth={3} />
                   </Pressable>
                 </>
               )}
@@ -747,7 +748,7 @@ export function ProfileScreen() {
         <View style={styles.heroFooter}>
           <Link href="/profile" asChild>
             <Pressable accessibilityRole="button" style={styles.heroAction}>
-              <ArrowLeft color="#ffffff" size={21} strokeWidth={3} />
+              <ArrowLeft color={kawaii.text} size={21} strokeWidth={3} />
             </Pressable>
           </Link>
           <View style={styles.heroBreedPill}>
@@ -856,7 +857,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
     paddingBottom: 34,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   headerHelpButton: {
     width: 38,
@@ -868,12 +869,12 @@ const styles = StyleSheet.create({
     gap: 18,
     minHeight: 268,
     overflow: "hidden",
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 28,
     padding: 18,
-    backgroundColor: "#2463ff",
-    boxShadow: "7px 7px 0 #ff4a18",
+    backgroundColor: kawaii.header,
+    boxShadow: kawaii.liftShadow,
   },
 
   heroHeader: {
@@ -888,7 +889,7 @@ const styles = StyleSheet.create({
     paddingRight: 2,
   },
   heroKicker: {
-    color: "#ffd34f",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 12,
     letterSpacing: 0,
@@ -903,7 +904,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     maxWidth: "82%",
     flexShrink: 1,
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 34,
     lineHeight: 37,
@@ -914,20 +915,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#171717",
+    borderColor: kawaii.borderStrong,
     borderRadius: 999,
-    backgroundColor: "#ffd34f",
+    backgroundColor: kawaii.primary,
   },
   nameInput: {
     flex: 1,
     minHeight: 40,
     borderWidth: 3,
-    borderColor: "#171717",
+    borderColor: kawaii.borderStrong,
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: "#ffffff",
-    color: "#171717",
+    backgroundColor: kawaii.surface,
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 22,
   },
@@ -937,9 +938,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#171717",
+    borderColor: kawaii.borderStrong,
     borderRadius: 999,
-    backgroundColor: "#ffd34f",
+    backgroundColor: kawaii.primary,
   },
   nameCancelButton: {
     width: 28,
@@ -947,12 +948,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#ffffff",
+    borderColor: kawaii.surface,
     borderRadius: 999,
-    backgroundColor: "#171717",
+    backgroundColor: kawaii.text,
   },
   heroDescription: {
-    color: "#ffffff",
+    color: kawaii.muted,
     fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -962,16 +963,16 @@ const styles = StyleSheet.create({
     height: 126,
     overflow: "visible",
     borderRadius: 32,
-    boxShadow: "4px 4px 0 #171717",
+    boxShadow: kawaii.softShadow,
   },
   heroImageClip: {
     width: "100%",
     height: "100%",
     overflow: "hidden",
-    borderWidth: 4,
-    borderColor: "#ffd34f",
+    borderWidth: 2,
+    borderColor: kawaii.surface,
     borderRadius: 32,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.surfaceWarm,
   },
   heroImage: {
     width: "100%",
@@ -985,11 +986,11 @@ const styles = StyleSheet.create({
     height: 34,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.borderStrong,
     borderRadius: 999,
-    backgroundColor: "#ff4a18",
-    boxShadow: "2px 2px 0 #171717",
+    backgroundColor: kawaii.primaryDark,
+    boxShadow: kawaii.softShadow,
   },
   heroFooter: {
     flexDirection: "row",
@@ -997,7 +998,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   editMessage: {
-    color: "#ffffff",
+    color: kawaii.danger,
     fontFamily: fonts.bold,
     fontSize: 12,
     lineHeight: 16,
@@ -1008,7 +1009,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    backgroundColor: "#171717",
+    backgroundColor: kawaii.primary,
   },
   heroBreedPill: {
     flex: 1,
@@ -1016,16 +1017,16 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    backgroundColor: kawaii.surface,
   },
   heroBreedLabel: {
-    color: "#ffd34f",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 11,
     textTransform: "uppercase",
   },
   heroBreedValue: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 15,
   },
@@ -1037,38 +1038,38 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 108,
     gap: 8,
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 22,
     padding: 15,
-    boxShadow: "5px 5px 0 #171717",
+    boxShadow: kawaii.softShadow,
   },
   statCardWarm: {
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.surfaceWarm,
   },
   statCardCool: {
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   statLabel: {
-    color: "#8a7a62",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
   },
   statValue: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 25,
     lineHeight: 29,
   },
   progressCard: {
     gap: 13,
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 26,
     padding: 16,
-    backgroundColor: "#ffffff",
-    boxShadow: "7px 7px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   progressHeader: {
     flexDirection: "row",
@@ -1078,7 +1079,7 @@ const styles = StyleSheet.create({
   },
   progressTitle: {
     flex: 1,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 17,
   },
@@ -1091,12 +1092,12 @@ const styles = StyleSheet.create({
   },
   progressRank: {
     flexShrink: 1,
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 13,
   },
   progressPercent: {
-    color: "#ff4a18",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 26,
     fontVariant: ["tabular-nums"],
@@ -1105,18 +1106,18 @@ const styles = StyleSheet.create({
     height: 12,
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: "#ececec",
+    backgroundColor: kawaii.surfaceWarm,
   },
   goalFill: {
     height: "100%",
     borderRadius: 999,
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.primary,
   },
   performancePanel: {
     gap: 14,
     borderRadius: 20,
     padding: 12,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.backgroundWarm,
   },
   performanceBars: {
     minHeight: 120,
@@ -1144,42 +1145,42 @@ const styles = StyleSheet.create({
   },
   barLabel: {
     maxWidth: "100%",
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 10,
     textAlign: "center",
   },
   barValue: {
     maxWidth: "100%",
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 11,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
   goalCopy: {
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 18,
   },
   routePreview: {
     gap: 11,
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 26,
     padding: 16,
-    backgroundColor: "#fff8f6",
-    boxShadow: "7px 7px 0 #ff4a18",
+    backgroundColor: kawaii.surfaceWarm,
+    boxShadow: kawaii.softShadow,
   },
   routeEyebrow: {
-    color: "#8a7a62",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
   },
   routeTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 24,
     lineHeight: 28,
@@ -1189,14 +1190,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     borderRadius: 22,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   routeStroke: {
     alignSelf: "center",
     width: "72%",
     height: 10,
     borderRadius: 999,
-    backgroundColor: "#2463ff",
+    backgroundColor: kawaii.primary,
     transform: [{ rotate: "-5deg" }],
   },
   routeDotStart: {
@@ -1206,9 +1207,9 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderWidth: 3,
-    borderColor: "#ffffff",
+    borderColor: kawaii.surface,
     borderRadius: 999,
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.orange,
   },
   routeDotEnd: {
     position: "absolute",
@@ -1217,24 +1218,24 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderWidth: 3,
-    borderColor: "#ffffff",
+    borderColor: kawaii.surface,
     borderRadius: 999,
-    backgroundColor: "#171717",
+    backgroundColor: kawaii.text,
   },
   statusCard: {
     minHeight: 220,
     alignItems: "center",
     justifyContent: "center",
     gap: 14,
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 26,
     padding: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "5px 5px 0 #171717",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   statusTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 22,
     lineHeight: 26,
@@ -1246,10 +1247,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 999,
     paddingHorizontal: 18,
-    backgroundColor: "#171717",
+    backgroundColor: kawaii.primary,
   },
   secondaryButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 16,
   },

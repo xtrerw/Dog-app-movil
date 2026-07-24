@@ -6,6 +6,7 @@ import { useFonts } from "expo-font";
 import { AuthProvider } from "@/src/context/auth-context";
 import { WalkSessionProvider } from "@/src/context/walk-session-context";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -21,12 +22,12 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShadowVisible: false,
-            headerStyle: { backgroundColor: "#ffc107" },
+            headerStyle: { backgroundColor: kawaii.header },
             headerTitleStyle: {
-              color: "#171717",
+              color: kawaii.text,
               fontFamily: fonts.bold,
             },
-            contentStyle: { backgroundColor: "#ffc107" },
+            contentStyle: { backgroundColor: kawaii.background },
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -37,8 +38,8 @@ export default function RootLayout() {
             name="account-settings"
             options={{
               title: "Ajustes",
-              headerStyle: { backgroundColor: "#ffffff" },
-              contentStyle: { backgroundColor: "#ffffff" },
+              headerStyle: { backgroundColor: kawaii.background },
+              contentStyle: { backgroundColor: kawaii.background },
             }}
           />
           <Stack.Screen

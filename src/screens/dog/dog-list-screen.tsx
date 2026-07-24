@@ -24,6 +24,7 @@ import { useAuth } from "@/src/context/auth-context";
 import { useWalkSession } from "@/src/context/walk-session-context";
 import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 const addCompanionLabel = "A\u00f1adir nuevo compa\u00f1ero";
 const checkingTitle = "Comprobando sesi\u00f3n";
@@ -317,7 +318,7 @@ export function DogListScreen() {
       >
         <View style={styles.authCenter}>
           <View style={styles.authIconBox}>
-            <LogIn size={34} color="#ff4a18" strokeWidth={3} />
+            <LogIn size={34} color={kawaii.primaryDark} strokeWidth={2.8} />
           </View>
           <Text style={styles.authTitle}>
             {loadingUser ? checkingTitle : loginRequiredTitle}
@@ -328,7 +329,7 @@ export function DogListScreen() {
           {!loadingUser ? (
             <Link href="/account" asChild>
               <Pressable style={styles.authButton}>
-                <LogIn size={18} color="#ffffff" strokeWidth={3} />
+                <LogIn size={18} color={kawaii.text} strokeWidth={2.8} />
                 <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
               </Pressable>
             </Link>
@@ -347,11 +348,11 @@ export function DogListScreen() {
         <Link href="/dogs/register" asChild>
           <Pressable accessibilityRole="button" style={styles.addButton}>
             <View style={styles.addIcon}>
-              <Plus size={28} color="#ffffff" strokeWidth={3} />
+              <Plus size={28} color={kawaii.text} strokeWidth={2.8} />
             </View>
             <Text style={styles.addButtonText}>{addCompanionLabel}</Text>
             <View style={styles.addArrow}>
-              <ChevronRight size={22} color="#171717" strokeWidth={3} />
+              <ChevronRight size={22} color={kawaii.text} strokeWidth={2.8} />
             </View>
           </Pressable>
         </Link>
@@ -366,11 +367,11 @@ export function DogListScreen() {
           preserveAspectRatio="none"
           style={styles.waveSvg}
         >
-          <Path d={listWavePath} fill="#ffffff" />
+          <Path d={listWavePath} fill={kawaii.background} />
           <Path
             d={listWaveStrokePath}
             fill="none"
-            stroke="#171717"
+            stroke={kawaii.borderStrong}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={4}
@@ -400,18 +401,18 @@ export function DogListScreen() {
           <Path
             d={listRoutePath}
             fill="none"
-            stroke="#2463ff"
+            stroke={kawaii.primaryDark}
             strokeLinecap="round"
             strokeWidth={4}
           />
-          <Circle cx={18} cy={13} fill="#ff4a18" r={5} />
-          <Circle cx={267} cy={13} fill="#ffd34f" r={5} />
+          <Circle cx={18} cy={13} fill={kawaii.orange} r={5} />
+          <Circle cx={267} cy={13} fill={kawaii.primary} r={5} />
         </Svg>
 
         <View style={styles.dogList}>
           {loadingDogs ? (
             <View style={styles.statusCard}>
-              <ActivityIndicator color="#ff4a18" />
+              <ActivityIndicator color={kawaii.primaryDark} />
               <Text style={styles.statusTitle}>Cargando perros</Text>
             </View>
           ) : null}
@@ -432,7 +433,7 @@ export function DogListScreen() {
           {!loadingDogs && !listError && dogs.length === 0 ? (
             <View style={styles.statusCard}>
               <View style={styles.statusIcon}>
-                <PawPrint size={30} color="#2463ff" strokeWidth={3} />
+                <PawPrint size={30} color={kawaii.primaryDark} strokeWidth={2.8} />
               </View>
               <Text style={styles.statusTitle}>No tienes perros registrados</Text>
               <Text style={styles.statusText}>
@@ -474,8 +475,8 @@ export function DogListScreen() {
                             <View style={styles.goalPill}>
                               <ActivityIcon
                                 size={13}
-                                color="#13512a"
-                                strokeWidth={3}
+                                color={kawaii.green}
+                                strokeWidth={2.8}
                               />
                               <Text style={styles.goalPillText}>
                                 {dog.monthlyGoalPercent}%
@@ -507,7 +508,7 @@ export function DogListScreen() {
                       </View>
 
                       <View style={styles.chevronBox}>
-                        <ChevronRight size={22} color="#171717" strokeWidth={3} />
+                        <ChevronRight size={22} color={kawaii.text} strokeWidth={2.8} />
                       </View>
                     </Pressable>
                   </Link>
@@ -528,7 +529,7 @@ const styles = StyleSheet.create({
     gap: 18,
     padding: 24,
     paddingBottom: 34,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   authCenter: {
     width: "100%",
@@ -540,14 +541,14 @@ const styles = StyleSheet.create({
     height: 92,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 18,
-    backgroundColor: "#ffffff",
-    boxShadow: "6px 6px 0 #2463ff",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 24,
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   authTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 22,
     lineHeight: 26,
@@ -555,7 +556,7 @@ const styles = StyleSheet.create({
   },
   authText: {
     maxWidth: 280,
-    color: "#4f4633",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 14,
     lineHeight: 20,
@@ -568,27 +569,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 999,
+    borderRadius: 16,
     paddingHorizontal: 18,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 6px 0 #2463ff",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   authButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 16,
   },
   container: {
     flexGrow: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.background,
   },
   topArea: {
     paddingHorizontal: 18,
     paddingTop: 16,
     paddingBottom: 70,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.header,
   },
   addButton: {
     position: "relative",
@@ -597,13 +596,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    borderWidth: 4,
-    borderColor: "#171717",
-    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 26,
     padding: 16,
     paddingRight: 12,
-    backgroundColor: "#fffdf8",
-    boxShadow: "7px 7px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.liftShadow,
   },
 
   addIcon: {
@@ -611,15 +610,15 @@ const styles = StyleSheet.create({
     height: 64,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.borderStrong,
     borderRadius: 999,
-    backgroundColor: "#2463ff",
-    boxShadow: "4px 4px 0 #171717",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   addButtonText: {
     flex: 1,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 24,
     lineHeight: 28,
@@ -629,10 +628,10 @@ const styles = StyleSheet.create({
     height: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#ffd34f",
+    backgroundColor: kawaii.cardAccent,
   },
   listSurface: {
     position: "relative",
@@ -641,7 +640,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 42,
     paddingBottom: 38,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.background,
   },
   waveSvg: {
     position: "absolute",
@@ -663,13 +662,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     flex: 1,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 28,
     lineHeight: 31,
   },
   sectionSubtitle: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 14,
     lineHeight: 18,
@@ -679,14 +678,14 @@ const styles = StyleSheet.create({
     minHeight: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
     paddingHorizontal: 13,
-    backgroundColor: "#fff3bf",
+    backgroundColor: kawaii.cardAccent,
   },
   sectionCount: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 18,
     fontVariant: ["tabular-nums"],
@@ -702,27 +701,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 22,
     padding: 11,
-    backgroundColor: "#fffaf4",
-    boxShadow: "4px 5px 0 rgba(23, 23, 23, 0.14)",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   imageFrame: {
     width: 72,
     height: 72,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     padding: 3,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.cardAccent,
   },
   dogImage: {
     width: "100%",
     height: "100%",
     borderRadius: 11,
-    backgroundColor: "#fff8f6",
+    backgroundColor: kawaii.surfaceWarm,
   },
   dogInfo: {
     flex: 1,
@@ -736,7 +735,7 @@ const styles = StyleSheet.create({
   },
   dogName: {
     flexShrink: 1,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 22,
     lineHeight: 25,
@@ -753,13 +752,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     borderWidth: 1,
-    borderColor: "#b6dec9",
+    borderColor: "#cde9bf",
     borderRadius: 999,
     paddingHorizontal: 9,
-    backgroundColor: "#dcf4e7",
+    backgroundColor: kawaii.mint,
   },
   goalPillText: {
-    color: "#13512a",
+    color: kawaii.green,
     fontFamily: fonts.bold,
     fontSize: 13,
     fontVariant: ["tabular-nums"],
@@ -780,16 +779,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#16a34a",
   },
   walkStateText: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     lineHeight: 16,
   },
   walkStateTextActive: {
-    color: "#13512a",
+    color: kawaii.green,
   },
   dogMeta: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     lineHeight: 16,
@@ -800,25 +799,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 22,
     padding: 18,
-    backgroundColor: "#fffaf4",
-    boxShadow: "4px 5px 0 rgba(23, 23, 23, 0.14)",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
   },
   statusIcon: {
     width: 64,
     height: 64,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#ffffff",
+    backgroundColor: kawaii.surface,
   },
   statusTitle: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 21,
     lineHeight: 25,
@@ -826,7 +825,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     maxWidth: 250,
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 14,
     lineHeight: 20,
@@ -836,14 +835,12 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
-    borderRadius: 999,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    backgroundColor: "#ff4a18",
+    backgroundColor: kawaii.primary,
   },
   statusActionText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 15,
   },
@@ -852,9 +849,9 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#ffd34f",
+    backgroundColor: kawaii.cardAccent,
   },
 });

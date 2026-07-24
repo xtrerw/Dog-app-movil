@@ -3,27 +3,30 @@ import { Cog, FlagTriangleRight, PawPrint, User } from "lucide-react-native";
 import { Pressable, StyleSheet } from "react-native";
 
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
         headerStyle: {
-          backgroundColor: "#ffc107",
+          backgroundColor: kawaii.header,
         },
         headerTitleStyle: {
-          color: "#171717",
+          color: kawaii.text,
           fontFamily: fonts.bold,
         },
         headerShadowVisible: false,
-        tabBarActiveTintColor: "#ff4a18",
-        tabBarInactiveTintColor: "#4f4633",
+        tabBarActiveTintColor: kawaii.primaryDark,
+        tabBarInactiveTintColor: kawaii.muted,
         tabBarStyle: {
-          borderTopColor: "#171717",
-          borderTopWidth: 4,
-          height: 68,
-          paddingTop: 6,
-          backgroundColor: "#fff8f6",
+          borderTopColor: kawaii.border,
+          borderTopWidth: 1,
+          height: 72,
+          paddingTop: 7,
+          paddingBottom: 6,
+          backgroundColor: kawaii.surface,
+          boxShadow: "0 -8px 24px rgba(139, 104, 38, 0.12)",
         },
         tabBarLabelStyle: {
           fontFamily: fonts.bold,
@@ -65,7 +68,7 @@ export default function TabLayout() {
                 hitSlop={8}
                 style={styles.headerSettingsButton}
               >
-                <Cog size={18} color="#171717" strokeWidth={3} />
+                <Cog size={18} color={kawaii.primaryDark} strokeWidth={2.8} />
               </Pressable>
             </Link>
           ),
@@ -93,9 +96,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#171717",
+    borderColor: kawaii.primary,
     borderRadius: 999,
-    backgroundColor: "#ffffff",
-    boxShadow: "2px 2px 0 #171717",
+    backgroundColor: kawaii.cardAccent,
+    boxShadow: kawaii.softShadow,
   },
 });

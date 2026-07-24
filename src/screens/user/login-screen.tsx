@@ -17,6 +17,7 @@ import { api } from "@/src/lib/api";
 import { router } from "expo-router";
 //font
 import { fonts } from "@/src/theme/fonts";
+import { kawaii } from "@/src/theme/kawaii";
 
 const REQUEST_CODE_ENDPOINT = "/auth/email-code/request";
 const VERIFY_CODE_ENDPOINT = "/auth/email-code/verify";
@@ -69,7 +70,7 @@ export function LoginScreen() {
 
   const handleRequestCode = async () => {
     if (!normalizedEmail) {
-      showMessage("Escribe tu correo electronico.");
+      showMessage("Escribe tu correo electrónico.");
       return;
     }
 
@@ -82,7 +83,7 @@ export function LoginScreen() {
       setCountdown(45);
       // showMessage("Te hemos enviado un codigo de acceso.", "success");
     } catch {
-      showMessage("No hemos podido enviar el codigo. Intentalo otra vez.");
+      showMessage("No hemos podido enviar el código. Inténtalo otra vez.");
     } finally {
       setSendingCode(false);
     }
@@ -92,12 +93,12 @@ export function LoginScreen() {
     const cleanCode = code.trim();
 
     if (!normalizedEmail) {
-      showMessage("Escribe tu correo electronico.");
+      showMessage("Escribe tu correo electrónico.");
       return;
     }
 
     if (cleanCode.length !== CODE_LENGTH) {
-      showMessage("Introduce el codigo que has recibido.");
+      showMessage("Introduce el código que has recibido.");
       return;
     }
 
@@ -120,7 +121,7 @@ export function LoginScreen() {
       //router a perfil
       router.replace("/account");
     } catch {
-      showMessage("El codigo no es correcto o ha caducado.");
+      showMessage("El código no es correcto o ha caducado.");
     } finally {
       setVerifyingCode(false);
     }
@@ -153,13 +154,13 @@ export function LoginScreen() {
 
           <Text style={styles.eyebrow}>Zona privada</Text>
           <Text style={styles.title}>
-            {codeSent ? "Bienvenido" : "Iniciar sesion"}
+            {codeSent ? "Bienvenido" : "Iniciar sesión"}
           </Text>
 
           <View style={styles.form}>
             {!codeSent ? (
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Correo electronico</Text>
+                <Text style={styles.label}>Correo electrónico</Text>
                 <TextInput
                   autoCapitalize="none"
                   autoComplete="email"
@@ -176,7 +177,7 @@ export function LoginScreen() {
 
             {codeSent ? (
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Codigo de acceso</Text>
+                <Text style={styles.label}>Código de acceso</Text>
                 <Pressable
                   accessibilityLabel="Codigo de acceso"
                   accessibilityRole="button"
@@ -239,7 +240,7 @@ export function LoginScreen() {
                     : "Entrar"
                   : sendingCode
                     ? "Enviando..."
-                    : "Recibir codigo"}
+                    : "Recibir código"}
               </Text>
             </Pressable>
 
@@ -257,7 +258,7 @@ export function LoginScreen() {
                   >
                     {countdown > 0
                       ? `Reenviar en ${countdown}s`
-                      : "Reenviar codigo"}
+                      : "Reenviar código"}
                   </Text>
                 </Pressable>
 
@@ -276,34 +277,34 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   keyboard: {
     flex: 1,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   container: {
     flexGrow: 1,
     justifyContent: "center",
     padding: 16,
     paddingBottom: 36,
-    backgroundColor: "#ffc107",
+    backgroundColor: kawaii.background,
   },
   card: {
     position: "relative",
     gap: 18,
     overflow: "hidden",
-    borderWidth: 4,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 28,
     padding: 24,
-    backgroundColor: "#ffffff",
-    boxShadow: "8px 8px 0 #2463ff",
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.liftShadow,
   },
   decorPill: {
     width: 76,
     height: 18,
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 999,
-    backgroundColor: "#ffd34f",
-    boxShadow: "4px 4px 0 #171717",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   decorCorner: {
     position: "absolute",
@@ -311,24 +312,24 @@ const styles = StyleSheet.create({
     top: -18,
     width: 132,
     height: 72,
-    borderWidth: 4,
-    borderColor: "#ff4a18",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderTopLeftRadius: 0,
     borderTopRightRadius: 22,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 22,
-    backgroundColor: "#ffdbd1",
+    backgroundColor: kawaii.pink,
     transform: [{ rotate: "3deg" }],
   },
   eyebrow: {
-    color: "#2463ff",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 13,
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   title: {
-    color: "#ff4a18",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 46,
     lineHeight: 50,
@@ -340,22 +341,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    color: "#75694f",
+    color: kawaii.muted,
     fontFamily: fonts.bold,
     fontSize: 12,
     textTransform: "uppercase",
   },
   input: {
     minHeight: 56,
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 18,
     paddingHorizontal: 16,
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 16,
-    backgroundColor: "#fff8f6",
-    boxShadow: "4px 4px 0 #171717",
+    backgroundColor: kawaii.backgroundWarm,
+    boxShadow: kawaii.softShadow,
   },
   codeBoxes: {
     minHeight: 58,
@@ -372,17 +373,17 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
-    borderRadius: 8,
-    backgroundColor: "#fff8f6",
-    boxShadow: "3px 3px 0 #171717",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 16,
+    backgroundColor: kawaii.backgroundWarm,
+    boxShadow: kawaii.softShadow,
   },
   activeCodeBox: {
-    borderColor: "#ff4a18",
+    borderColor: kawaii.primaryDark,
   },
   codeBoxText: {
-    color: "#171717",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 24,
     fontVariant: ["tabular-nums"],
@@ -394,26 +395,25 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   message: {
-    color: "#ff4a18",
+    color: kawaii.danger,
     fontFamily: fonts.bold,
     fontSize: 14,
   },
   successMessage: {
-    color: "#13512a",
+    color: kawaii.green,
   },
   primaryButton: {
     minHeight: 62,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#171717",
+    borderWidth: 0,
     borderRadius: 999,
     marginTop: 8,
-    backgroundColor: "#ff4a18",
-    boxShadow: "0 7px 0 #2463ff",
+    backgroundColor: kawaii.primary,
+    boxShadow: kawaii.softShadow,
   },
   primaryButtonText: {
-    color: "#ffffff",
+    color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 22,
   },
@@ -428,14 +428,14 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   codeActionText: {
-    color: "#2463ff",
+    color: kawaii.primaryDark,
     fontFamily: fonts.bold,
     fontSize: 15,
     textDecorationLine: "underline",
-    textDecorationColor: "#ffd34f",
+    textDecorationColor: kawaii.primary,
   },
   mutedText: {
-    color: "#75694f",
+    color: kawaii.muted,
     textDecorationLine: "none",
   },
 });
