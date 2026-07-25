@@ -39,6 +39,7 @@ type DogProfile = {
   tag: string;
   image: ImageSourcePropType;
   monthlyRank: string;
+  monthlyRankImg: ImageSourcePropType | null;
   monthlyRankPercent: number;
   monthlyDistanceKm: string;
   monthName: string;
@@ -53,6 +54,7 @@ type WalkResponseMonthDto = {
   percent: number;
   totalDistanceMeters: number;
   rank: string;
+  rankImg: string;
 };
 
 type WalkResponseTodayDto = {
@@ -165,6 +167,7 @@ const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
       percent: 0,
       totalDistanceMeters: 0,
       rank: "Bronce",
+      rankImg: "",
     };
   }
 
@@ -184,6 +187,9 @@ const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
           value.rankCode ??
           value.rank_code,
       ) || "Bronce",
+    rankImg: readText(
+      value.rankImg ?? value.rank_img ?? value.rankImage ?? value.rank_image,
+    ),
   };
 };
 
@@ -320,13 +326,13 @@ const toAvatarUpload = (uri: string) => {
     uri,
   } as unknown as Blob;
 };
-const toImageSource = (value: unknown): ImageSourcePropType => {
-  if (isRecord(value) && typeof value.uri === "string") {
-    return { uri: value.uri };
+const toOptionalImageSource = (value: unknown): ImageSourcePropType | null => {
+  if (isRecord(value) && typeof value.uri === "string" && value.uri.trim()) {
+    return { uri: value.uri.trim() };
   }
 
   if (typeof value !== "string" || !value.trim()) {
-    return dogImage;
+    return null;
   }
 
   const uri = value.trim();
@@ -340,6 +346,9 @@ const toImageSource = (value: unknown): ImageSourcePropType => {
 
   return { uri: baseUrl ? `${baseUrl}/${imagePath}` : uri };
 };
+
+const toImageSource = (value: unknown): ImageSourcePropType =>
+  toOptionalImageSource(value) ?? dogImage;
 
 const readDogPayload = (payload: unknown) => {
   if (!isRecord(payload)) {
@@ -404,6 +413,7 @@ const normalizeDogProfile = (
     tag: readText(value.tag) || "NEW",
     image: toImageSource(image),
     monthlyRank: walkMonth.rank,
+    monthlyRankImg: toOptionalImageSource(walkMonth.rankImg),
     monthlyRankPercent: walkMonth.percent,
     monthlyDistanceKm,
     monthName: walkMonth.monthName,
@@ -796,11 +806,20 @@ export function ProfileScreen() {
 
       <View style={styles.progressCard}>
         <View style={styles.progressHeader}>
-          <Text style={styles.progressTitle}>Rango mensual</Text>
-          <View style={styles.rankProgressSummary}>
-            <Text selectable style={styles.progressRank} numberOfLines={1}>
+          <View style={styles.progressRankTitle}>
+            {dog.monthlyRankImg ? (
+              <Image
+                accessibilityLabel={`Rango ${dog.monthlyRank}`}
+                source={dog.monthlyRankImg}
+                style={styles.progressRankImage}
+                contentFit="contain"
+              />
+            ) : null}
+            <Text selectable style={styles.progressRankTitleText} numberOfLines={1}>
               {dog.monthlyRank}
             </Text>
+          </View>
+          <View style={styles.rankProgressSummary}>
             <Text selectable style={styles.progressPercent}>{rankPercent}</Text>
           </View>
         </View>
@@ -1077,24 +1096,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  progressTitle: {
+  progressRankTitle: {
     flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  progressRankImage: {
+    width: 50,
+    height: 50,
+    flexShrink: 0,
+  },
+  progressRankTitleText: {
+    flexShrink: 1,
     color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 17,
   },
   rankProgressSummary: {
-    maxWidth: "48%",
+    maxWidth: "34%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 8,
-  },
-  progressRank: {
-    flexShrink: 1,
-    color: kawaii.muted,
-    fontFamily: fonts.bold,
-    fontSize: 13,
   },
   progressPercent: {
     color: kawaii.primaryDark,
