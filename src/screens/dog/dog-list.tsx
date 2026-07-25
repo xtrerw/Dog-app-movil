@@ -329,7 +329,6 @@ export function DogListScreen() {
           {!loadingUser ? (
             <Link href="/account" asChild>
               <Pressable style={styles.authButton}>
-                <LogIn size={18} color={kawaii.text} strokeWidth={2.8} />
                 <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
               </Pressable>
             </Link>

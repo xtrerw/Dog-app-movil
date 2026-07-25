@@ -10,7 +10,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import type { Feature, Point } from "geojson";
 import { MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +28,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/src/context/auth-context";
 import { useWalkSession } from "@/src/context/walk-session-context";
 import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
 import { api, API_BASE_URL } from "@/src/lib/api";
@@ -272,7 +273,9 @@ const buildWalkPayload = (run: RunState, endedAt: number) => {
 
 export function RunTrackerScreen() {
   const insets = useSafeAreaInsets();
+  const { user, loadingUser } = useAuth();
   const { finishDogWalk, startDogWalk } = useWalkSession();
+  const isLoggedIn = Boolean(user);
   const cameraRef = useRef<CameraRef | null>(null);
   const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
   const locationSubscriptionRef = useRef<Location.LocationSubscription | null>(
@@ -286,9 +289,18 @@ export function RunTrackerScreen() {
   const [selectedDog, setSelectedDog] = useState<WalkDog | null>(null);
   const [loadingDogs, setLoadingDogs] = useState(false);
   const [dogPickerVisible, setDogPickerVisible] = useState(false);
+  const [guestPromptVisible, setGuestPromptVisible] = useState(false);
   const [dogPickerError, setDogPickerError] = useState("");
 
   const loadDogs = useCallback(async (signal?: AbortSignal) => {
+    if (!isLoggedIn) {
+      setAvailableDogs([]);
+      setSelectedDog(null);
+      setDogPickerError("");
+      setLoadingDogs(false);
+      return;
+    }
+
     setLoadingDogs(true);
     setDogPickerError("");
 
@@ -318,7 +330,7 @@ export function RunTrackerScreen() {
         setLoadingDogs(false);
       }
     }
-  }, []);
+  }, [isLoggedIn]);
 
   const clearLocationWatch = useCallback(() => {
     locationSubscriptionRef.current?.remove();
@@ -334,13 +346,17 @@ export function RunTrackerScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (loadingUser) {
+        return undefined;
+      }
+
       const controller = new AbortController();
       void loadDogs(controller.signal);
 
       return () => {
         controller.abort();
       };
-    }, [loadDogs]),
+    }, [loadDogs, loadingUser]),
   );
 
   useEffect(() => {
@@ -385,11 +401,27 @@ export function RunTrackerScreen() {
     }
   };
 
+  const closeDogSheet = () => {
+    setDogPickerVisible(false);
+    setGuestPromptVisible(false);
+  };
+
+  const openGuestPrompt = () => {
+    setDogPickerVisible(false);
+    setGuestPromptVisible(true);
+  };
+
   const openDogPicker = () => {
     if (isRunning || isSavingWalk) {
       return;
     }
 
+    if (!isLoggedIn) {
+      openGuestPrompt();
+      return;
+    }
+
+    setGuestPromptVisible(false);
     setDogPickerVisible(true);
 
     if (!loadingDogs && availableDogs.length === 0) {
@@ -399,7 +431,7 @@ export function RunTrackerScreen() {
 
   const handleSelectDog = (dog: WalkDog) => {
     setSelectedDog(dog);
-    setDogPickerVisible(false);
+    closeDogSheet();
     setRun((previous) => ({
       ...previous,
       locationError: "",
@@ -409,15 +441,20 @@ export function RunTrackerScreen() {
   const startRun = async () => {
     const dog = selectedDog;
 
-    if (!dog) {
+    if (loadingUser) {
+      return;
+    }
+
+    if (isLoggedIn && !dog) {
       setRun((previous) => ({
         ...previous,
-        locationError: "Añade un perro antes de empezar el paseo.",
+        locationError: "Anade un perro antes de empezar el paseo.",
       }));
       openDogPicker();
       return;
     }
 
+    setGuestPromptVisible(false);
     setIsStarting(true);
     clearLocationWatch();
 
@@ -469,7 +506,9 @@ export function RunTrackerScreen() {
       );
 
       setIsRunning(true);
-      startDogWalk(dog.id);
+      if (dog) {
+        startDogWalk(dog.id);
+      }
       triggerHaptic();
     } catch (error) {
       setRun((previous) => ({
@@ -501,6 +540,11 @@ export function RunTrackerScreen() {
     setIsRunning(false);
     finishDogWalk(dog?.id);
     triggerHaptic();
+
+    if (!isLoggedIn) {
+      openGuestPrompt();
+      return;
+    }
 
     if (!dog) {
       return;
@@ -535,6 +579,7 @@ export function RunTrackerScreen() {
     clearLocationWatch();
     setIsRunning(false);
     finishDogWalk(selectedDog?.id);
+    closeDogSheet();
     setRun(createRunState());
   };
 
@@ -649,6 +694,16 @@ export function RunTrackerScreen() {
       duration: 500,
       easing: "ease",
     });
+  };
+
+  const goToAccount = () => {
+    closeDogSheet();
+    router.push("/account");
+  };
+
+  const goToDogRegister = () => {
+    closeDogSheet();
+    router.push("/dogs/register");
   };
 
   const zoomMap = (step: number) => {
@@ -826,15 +881,15 @@ export function RunTrackerScreen() {
 
         <View style={styles.actionRow}>
           <Pressable
-            disabled={isStarting || isSavingWalk}
+            disabled={loadingUser || isStarting || isSavingWalk}
             style={[
               styles.primaryButton,
               isRunning ? styles.primaryButtonActive : undefined,
-              isStarting || isSavingWalk ? styles.buttonDisabled : undefined,
+              loadingUser || isStarting || isSavingWalk ? styles.buttonDisabled : undefined,
             ]}
             onPress={toggleRun}
           >
-            {isStarting || isSavingWalk ? (
+            {loadingUser || isStarting || isSavingWalk ? (
               <ActivityIndicator color={kawaii.text} />
             ) : (
               <Text style={styles.primaryButtonText}>
@@ -863,37 +918,52 @@ export function RunTrackerScreen() {
       <Modal
         animationType="fade"
         transparent
-        visible={dogPickerVisible}
-        onRequestClose={() => setDogPickerVisible(false)}
+        visible={dogPickerVisible || guestPromptVisible}
+        onRequestClose={closeDogSheet}
       >
         <View style={styles.dogPickerRoot}>
           <Pressable
             accessibilityLabel="Cerrar selector de perros"
             style={styles.dogPickerBackdrop}
-            onPress={() => setDogPickerVisible(false)}
+            onPress={closeDogSheet}
           />
           <View style={[styles.dogPickerPanel, { paddingBottom: insets.bottom + 18 }]}>
             <View style={styles.dogPickerHeader}>
-              <Text style={styles.dogPickerTitle}>Elegir perro</Text>
+              <Text style={styles.dogPickerTitle}>{guestPromptVisible ? "Disfruta cada paseo con tu perro" : "Elegir perro"}</Text>
               <Pressable
                 accessibilityLabel="Cerrar selector"
                 accessibilityRole="button"
                 hitSlop={8}
                 style={styles.dogPickerCloseButton}
-                onPress={() => setDogPickerVisible(false)}
+                onPress={closeDogSheet}
               >
                 <X size={18} color={kawaii.text} strokeWidth={2.8} />
               </Pressable>
             </View>
 
-            {loadingDogs ? (
+            {guestPromptVisible ? (
+              <View style={styles.dogPickerStatus}>
+                <Text style={styles.dogPickerStatusText}>
+                  Registra los paseos y atesora cada instante.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.dogPickerRetryButton}
+                  onPress={goToAccount}
+                >
+                  <Text style={styles.dogPickerRetryText}>Crear cuenta</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {!guestPromptVisible && loadingDogs ? (
               <View style={styles.dogPickerStatus}>
                 <ActivityIndicator color={kawaii.primaryDark} />
                 <Text style={styles.dogPickerStatusText}>Cargando perros</Text>
               </View>
             ) : null}
 
-            {!loadingDogs && dogPickerError ? (
+            {!guestPromptVisible && !loadingDogs && dogPickerError ? (
               <View style={styles.dogPickerStatus}>
                 <Text style={styles.dogPickerStatusText}>{dogPickerError}</Text>
                 <Pressable
@@ -906,7 +976,7 @@ export function RunTrackerScreen() {
               </View>
             ) : null}
 
-            {!loadingDogs && !dogPickerError ? (
+            {!guestPromptVisible && !loadingDogs && !dogPickerError ? (
               availableDogs.length > 0 ? (
                 <ScrollView
                   style={styles.dogPickerList}
@@ -947,8 +1017,15 @@ export function RunTrackerScreen() {
               ) : (
                 <View style={styles.dogPickerStatus}>
                   <Text style={styles.dogPickerStatusText}>
-                    No tienes perros registrados.
+                    Primero registra un perro para empezar un paseo.
                   </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.dogPickerRetryButton}
+                    onPress={goToDogRegister}
+                  >
+                    <Text style={styles.dogPickerRetryText}>Registrar perro</Text>
+                  </Pressable>
                 </View>
               )
             ) : null}
