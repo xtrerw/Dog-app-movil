@@ -98,11 +98,7 @@ export function AccountKawaiiScreen() {
       <View style={styles.hero}>
         <View style={styles.profileRow}>
           <View style={styles.avatar}>
-            {isLoggedIn ? (
               <UserRound size={34} color={kawaii.primaryDark} strokeWidth={2.8} />
-            ) : (
-              <Image source={DOG_BADGE} style={styles.avatarImage} />
-            )}
           </View>
 
           <View style={styles.profileCopy}>
