@@ -1,4 +1,4 @@
-import { AccountKawaiiScreen } from "@/src/screens/user/account-kawaii-screen";
+import { AccountKawaiiScreen } from "@/src/screens/user/account";
 
 export default function AccountRoute() {
   return <AccountKawaiiScreen />;

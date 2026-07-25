@@ -110,13 +110,15 @@ export const ANIME_MAP_STYLE = {
         "match",
         ["get", "class"],
         [
-          "motorway",
-          "trunk",
-          "primary",
-          "secondary",
-          "tertiary",
-          "minor",
-          "service",
+          "path", // 人行道/步道/自行车道：当前不显示，需要时加入过滤列表
+          "track", // 小路/土路：当前不显示，需要时加入过滤列表
+          "motorway", // 高速
+          "trunk", // 快速路/高等级主路
+          "primary", // 主要马路
+          "secondary", // 次级马路
+          "tertiary", // 小马路/支路
+          "minor", // 小路/社区道路
+          "service", // 服务道路/停车场路/小区内部路
         ],
         true,
         false,
@@ -129,13 +131,16 @@ export const ANIME_MAP_STYLE = {
         "line-color": [
           "match",
           ["get", "class"],
+          // 高速和快速路
           ["motorway", "trunk"],
           "#f1dfb7",
+          // 主要马路和次级马路
           ["primary", "secondary"],
           "#f7edcf",
+          // 其他已启用的小路、支路、服务道路
           "#fffaf0",
         ],
-        "line-opacity": 0.82,
+        "line-opacity": 0.8,
         "line-width": [
           "interpolate",
           ["linear"],

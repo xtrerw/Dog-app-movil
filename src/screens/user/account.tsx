@@ -31,7 +31,6 @@ const signedInCopy = "Tu cuenta ya está lista para salir a pasear.";
 const emailLoginLabel = "Continuar con email";
 const googleLoginLabel = "Continuar con Google";
 const ICON_GOOGLE = require("@/assets/images/icons-google.webp");
-const DOG_BADGE = require("@/assets/images/dog-marker-badge.webp");
 
 const quickActions = [
   {
