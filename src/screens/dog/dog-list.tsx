@@ -4,7 +4,6 @@ import {
   Activity as ActivityIcon,
   ChevronRight,
   LogIn,
-  PawPrint,
   Plus,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
@@ -39,6 +38,7 @@ const listWavePath =
 const listWaveStrokePath =
   "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
 const dogImage = require("@/assets/images/bg-home.webp");
+const dogRegistroImage = require("@/assets/images/doglisticon.webp");
 
 type DogListItem = {
   id: string;
@@ -432,7 +432,11 @@ export function DogListScreen() {
           {!loadingDogs && !listError && dogs.length === 0 ? (
             <View style={styles.statusCard}>
               <View style={styles.statusIcon}>
-                <PawPrint size={30} color={kawaii.primaryDark} strokeWidth={2.8} />
+                <Image
+                  source={dogRegistroImage}
+                  style={styles.statusIconImage}
+                  contentFit="contain"
+                />
               </View>
               <Text style={styles.statusTitle}>No tienes perros registrados</Text>
               <Text style={styles.statusText}>
@@ -814,6 +818,10 @@ const styles = StyleSheet.create({
     borderColor: kawaii.border,
     borderRadius: 999,
     backgroundColor: kawaii.surface,
+  },
+  statusIconImage: {
+    width: 36,
+    height: 36,
   },
   statusTitle: {
     color: kawaii.text,

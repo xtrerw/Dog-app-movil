@@ -39,7 +39,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Dogo Dogo necesita tu ubicacion para registrar la ruta de carrera."
+          "locationWhenInUsePermission": "Dogo Dogo necesita tu ubicacion para registrar la ruta del paseo.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [

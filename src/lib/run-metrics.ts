@@ -1,9 +1,27 @@
+import type { LocationObject } from "expo-location";
+
 export type RoutePoint = {
   latitude: number;
   longitude: number;
   accuracy: number;
   speedKmh: number;
   timestamp: number;
+};
+
+export const toRoutePoint = (position: LocationObject): RoutePoint => {
+  const { coords, timestamp } = position;
+  const speedKmh =
+    typeof coords.speed === "number" && coords.speed > 0
+      ? Number((coords.speed * 3.6).toFixed(1))
+      : 0;
+
+  return {
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    accuracy: coords.accuracy ?? 999,
+    speedKmh,
+    timestamp,
+  };
 };
 
 export const MAP_CENTER = {

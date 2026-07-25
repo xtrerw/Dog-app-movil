@@ -16,6 +16,7 @@ import { MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Modal,
   Platform,
   Pressable,
@@ -33,9 +34,20 @@ import { useWalkSession } from "@/src/context/walk-session-context";
 import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
 import { api, API_BASE_URL } from "@/src/lib/api";
 import {
+  clearStoredWalkSession,
+  finishStoredWalkSession,
+  hasStartedBackgroundWalkUpdates,
+  readStoredWalkSession,
+  requestBackgroundWalkPermissions,
+  startBackgroundWalkUpdates,
+  startStoredWalkSession,
+  stopBackgroundWalkUpdates,
+  type StoredWalkSession,
+} from "@/src/lib/background-walk";
+import {
   formatTime,
-  getNextRunPointState,
   MAP_CENTER,
+  toRoutePoint,
   type RoutePoint,
 } from "@/src/lib/run-metrics";
 import { fonts } from "@/src/theme/fonts";
@@ -102,22 +114,6 @@ const createPointFeature = (point: Coordinate): Feature<Point> => ({
     coordinates: toLngLat(point),
   },
 });
-
-const toRoutePoint = (position: Location.LocationObject): RoutePoint => {
-  const { coords, timestamp } = position;
-  const speedKmh =
-    typeof coords.speed === "number" && coords.speed > 0
-      ? Number((coords.speed * 3.6).toFixed(1))
-      : 0;
-
-  return {
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-    accuracy: coords.accuracy ?? 999,
-    speedKmh,
-    timestamp,
-  };
-};
 
 const formatPace = (secondsPerKm: number) => {
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
@@ -271,6 +267,27 @@ const buildWalkPayload = (run: RunState, endedAt: number) => {
   };
 };
 
+const createRunStateFromStoredWalk = (
+  session: StoredWalkSession,
+  now = Date.now(),
+): RunState => {
+  const endedAt = session.endedAt;
+  const elapsedUntil = endedAt ?? now;
+
+  return {
+    routePoints: session.routePoints,
+    distanceKm: session.distanceKm,
+    elapsedSeconds: Math.max(
+      0,
+      Math.round((elapsedUntil - session.startedAt) / 1000),
+    ),
+    currentSpeedKmh: session.currentSpeedKmh,
+    locationError: session.locationError,
+    startedAt: session.startedAt,
+    endedAt,
+  };
+};
+
 export function RunTrackerScreen() {
   const insets = useSafeAreaInsets();
   const { user, loadingUser } = useAuth();
@@ -278,15 +295,13 @@ export function RunTrackerScreen() {
   const isLoggedIn = Boolean(user);
   const cameraRef = useRef<CameraRef | null>(null);
   const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
-  const locationSubscriptionRef = useRef<Location.LocationSubscription | null>(
-    null,
-  );
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isSavingWalk, setIsSavingWalk] = useState(false);
   const [run, setRun] = useState(createRunState);
   const [availableDogs, setAvailableDogs] = useState<WalkDog[]>([]);
   const [selectedDog, setSelectedDog] = useState<WalkDog | null>(null);
+  const [activeWalkDogId, setActiveWalkDogId] = useState<string | null>(null);
   const [loadingDogs, setLoadingDogs] = useState(false);
   const [dogPickerVisible, setDogPickerVisible] = useState(false);
   const [guestPromptVisible, setGuestPromptVisible] = useState(false);
@@ -332,18 +347,67 @@ export function RunTrackerScreen() {
     }
   }, [isLoggedIn]);
 
-  const clearLocationWatch = useCallback(() => {
-    locationSubscriptionRef.current?.remove();
-    locationSubscriptionRef.current = null;
-  }, []);
+  const syncStoredWalk = useCallback(async () => {
+    const storedSession = await readStoredWalkSession();
+
+    if (!storedSession) {
+      return;
+    }
+
+    const nextRun = createRunStateFromStoredWalk(storedSession);
+    setRun(nextRun);
+    setActiveWalkDogId(storedSession.dogId);
+
+    if (storedSession.status !== "running") {
+      setIsRunning(false);
+      return;
+    }
+
+    const hasStarted = await hasStartedBackgroundWalkUpdates();
+
+    if (!hasStarted) {
+      try {
+        await startBackgroundWalkUpdates();
+      } catch {
+        setRun((previous) => ({
+          ...previous,
+          locationError: "El seguimiento en segundo plano se ha detenido.",
+        }));
+      }
+    }
+
+    setIsRunning(true);
+
+    if (storedSession.dogId) {
+      startDogWalk(storedSession.dogId);
+    }
+  }, [startDogWalk]);
 
   useEffect(() => {
-    return () => {
-      clearLocationWatch();
-      finishDogWalk();
-    };
-  }, [clearLocationWatch, finishDogWalk]);
+    void syncStoredWalk();
+  }, [syncStoredWalk]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void syncStoredWalk();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [syncStoredWalk]);
+
+  useEffect(() => {
+    if (!activeWalkDogId || selectedDog?.id === activeWalkDogId) {
+      return;
+    }
+
+    const nextDog = availableDogs.find((dog) => dog.id === activeWalkDogId);
+
+    if (nextDog) {
+      setSelectedDog(nextDog);
+    }
+  }, [activeWalkDogId, availableDogs, selectedDog?.id]);
   useFocusEffect(
     useCallback(() => {
       if (loadingUser) {
@@ -363,37 +427,11 @@ export function RunTrackerScreen() {
     if (!isRunning) return undefined;
 
     const timer = setInterval(() => {
-      setRun((previous) => ({
-        ...previous,
-        elapsedSeconds: previous.elapsedSeconds + 1,
-      }));
+      void syncStoredWalk();
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isRunning]);
-
-  const appendPosition = useCallback((position: Location.LocationObject) => {
-    const nextPoint = toRoutePoint(position);
-
-    setRun((previous) => {
-      const previousPoint = previous.routePoints[previous.routePoints.length - 1];
-      const next = getNextRunPointState(
-        previousPoint,
-        nextPoint,
-        previous.distanceKm,
-      );
-
-      return {
-        ...previous,
-        routePoints: next.shouldAppend
-          ? [...previous.routePoints, nextPoint]
-          : previous.routePoints,
-        distanceKm: next.distanceKm,
-        currentSpeedKmh: next.speedKmh,
-        locationError: next.locationError,
-      };
-    });
-  }, []);
+  }, [isRunning, syncStoredWalk]);
 
   const triggerHaptic = () => {
     if (Platform.OS === "ios") {
@@ -456,25 +494,27 @@ export function RunTrackerScreen() {
 
     setGuestPromptVisible(false);
     setIsStarting(true);
-    clearLocationWatch();
 
     try {
+      await stopBackgroundWalkUpdates();
+      await clearStoredWalkSession();
+
       const servicesEnabled = await Location.hasServicesEnabledAsync();
 
       if (!servicesEnabled) {
         setRun((previous) => ({
           ...previous,
-          locationError: "Activa los servicios de ubicación del teléfono.",
+          locationError: "Activa los servicios de ubicacion del telefono.",
         }));
         return;
       }
 
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const permission = await requestBackgroundWalkPermissions();
 
-      if (permission.status !== Location.PermissionStatus.GRANTED) {
+      if (!permission.granted) {
         setRun((previous) => ({
           ...previous,
-          locationError: "Permiso de ubicación denegado.",
+          locationError: permission.message ?? "Permiso de ubicacion denegado.",
         }));
         return;
       }
@@ -485,38 +525,43 @@ export function RunTrackerScreen() {
       const firstPoint = toRoutePoint(initialLocation);
       const initialWarning =
         firstPoint.accuracy > 80
-          ? `Precisión baja (${Math.round(firstPoint.accuracy)} m).`
+          ? `Precision baja (${Math.round(firstPoint.accuracy)} m).`
           : "";
-
-      setRun({
+      const startedAt = Date.now();
+      const dogId = dog?.id ?? null;
+      const nextRun = {
         ...createRunState(),
         routePoints: [firstPoint],
         currentSpeedKmh: firstPoint.speedKmh,
         locationError: initialWarning,
-        startedAt: Date.now(),
+        startedAt,
+      };
+
+      await startStoredWalkSession({
+        dogId,
+        firstPoint,
+        locationError: initialWarning,
+        startedAt,
       });
+      await startBackgroundWalkUpdates();
 
-      locationSubscriptionRef.current = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.BestForNavigation,
-          distanceInterval: 2,
-          timeInterval: 1000,
-        },
-        appendPosition,
-      );
-
+      setRun(nextRun);
+      setActiveWalkDogId(dogId);
       setIsRunning(true);
-      if (dog) {
-        startDogWalk(dog.id);
+
+      if (dogId) {
+        startDogWalk(dogId);
       }
+
       triggerHaptic();
     } catch (error) {
+      await clearStoredWalkSession();
       setRun((previous) => ({
         ...previous,
         locationError:
           error instanceof Error
             ? error.message
-            : "No se ha podido leer la ubicación.",
+            : "No se ha podido leer la ubicacion.",
       }));
     } finally {
       setIsStarting(false);
@@ -528,25 +573,33 @@ export function RunTrackerScreen() {
       return;
     }
 
-    const dog = selectedDog;
+    const dogId = selectedDog?.id ?? activeWalkDogId;
     const endedAt = Date.now();
+    const storedSession = await finishStoredWalkSession(endedAt);
+
+    await stopBackgroundWalkUpdates();
+
+    const sourceRun = storedSession
+      ? createRunStateFromStoredWalk(storedSession, endedAt)
+      : run;
     const finishedRun = {
-      ...run,
+      ...sourceRun,
       endedAt,
     };
 
-    clearLocationWatch();
     setRun(finishedRun);
     setIsRunning(false);
-    finishDogWalk(dog?.id);
+    finishDogWalk(dogId ?? undefined);
     triggerHaptic();
 
     if (!isLoggedIn) {
+      await clearStoredWalkSession();
       openGuestPrompt();
       return;
     }
 
-    if (!dog) {
+    if (!dogId) {
+      await clearStoredWalkSession();
       return;
     }
 
@@ -554,7 +607,7 @@ export function RunTrackerScreen() {
 
     try {
       await api.post(
-        `/dogs/${encodeURIComponent(dog.id)}/walks`,
+        `/dogs/${encodeURIComponent(dogId)}/walks`,
         buildWalkPayload(finishedRun, endedAt),
       );
       setRun((previous) => ({
@@ -568,17 +621,20 @@ export function RunTrackerScreen() {
       }));
     } finally {
       setIsSavingWalk(false);
+      await clearStoredWalkSession();
     }
   };
 
-  const resetRun = () => {
+  const resetRun = async () => {
     if (isSavingWalk) {
       return;
     }
 
-    clearLocationWatch();
+    await stopBackgroundWalkUpdates();
+    await clearStoredWalkSession();
     setIsRunning(false);
-    finishDogWalk(selectedDog?.id);
+    finishDogWalk(activeWalkDogId ?? selectedDog?.id);
+    setActiveWalkDogId(null);
     closeDogSheet();
     setRun(createRunState());
   };
@@ -905,7 +961,7 @@ export function RunTrackerScreen() {
                 styles.resetButton,
                 isSavingWalk ? styles.buttonDisabled : undefined,
               ]}
-              onPress={resetRun}
+              onPress={() => void resetRun()}
             >
               <Text style={styles.resetButtonText}>Reset</Text>
             </Pressable>

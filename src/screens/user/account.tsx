@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import {
+  Animated,
   Image,
   Pressable,
   ScrollView,
@@ -10,6 +11,7 @@ import {
 } from "react-native";
 import {
   Bone,
+  CircleCheckBig,
   CircleHelp,
   FileText,
   FlagTriangleRight,
@@ -63,7 +65,62 @@ export function AccountKawaiiScreen() {
   const { user, loadingUser, signIn } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [showReadyHint, setShowReadyHint] = useState(false);
+  const previousLoggedInRef = useRef(false);
+  const readyHintOpacity = useRef(new Animated.Value(0)).current;
+  const readyHintScale = useRef(new Animated.Value(0.92)).current;
   const isLoggedIn = Boolean(user);
+
+  useEffect(() => {
+    if (loadingUser) {
+      return undefined;
+    }
+
+    const didJustLogIn = isLoggedIn && !previousLoggedInRef.current;
+    previousLoggedInRef.current = isLoggedIn;
+
+    if (!didJustLogIn) {
+      if (!isLoggedIn) {
+        setShowReadyHint(false);
+      }
+      return undefined;
+    }
+
+    setShowReadyHint(true);
+    readyHintOpacity.setValue(0);
+    readyHintScale.setValue(0.92);
+
+    const animation = Animated.sequence([
+      Animated.parallel([
+        Animated.timing(readyHintOpacity, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.spring(readyHintScale, {
+          toValue: 1,
+          damping: 12,
+          stiffness: 180,
+          mass: 0.7,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.delay(2400),
+      Animated.timing(readyHintOpacity, {
+        toValue: 0,
+        duration: 260,
+        useNativeDriver: true,
+      }),
+    ]);
+
+    animation.start(({ finished }) => {
+      if (finished) {
+        setShowReadyHint(false);
+      }
+    });
+
+    return () => animation.stop();
+  }, [isLoggedIn, loadingUser, readyHintOpacity, readyHintScale]);
 
   const handleEmailPress = () => {
     router.push("/login");
@@ -193,11 +250,22 @@ export function AccountKawaiiScreen() {
             </Text>
           ) : null}
         </View>
-      ) : (
-        <Text selectable style={styles.signedInHint}>
-          {readyCopy}
-        </Text>
-      )}
+      ) : showReadyHint ? (
+        <Animated.View
+          style={[
+            styles.signedInHint,
+            {
+              opacity: readyHintOpacity,
+              transform: [{ scale: readyHintScale }],
+            },
+          ]}
+        >
+          <CircleCheckBig size={18} color={kawaii.green} strokeWidth={2.8} />
+          <Text selectable style={styles.signedInHintText}>
+            {readyCopy}
+          </Text>
+        </Animated.View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -423,6 +491,12 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   signedInHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+  },
+  signedInHintText: {
     color: kawaii.green,
     fontFamily: fonts.bold,
     fontSize: 15,
