@@ -80,8 +80,7 @@ export function LoginScreen() {
     try {
       await api.post(REQUEST_CODE_ENDPOINT, { email: normalizedEmail });
       setCodeSent(true);
-      setCountdown(45);
-      // showMessage("Te hemos enviado un codigo de acceso.", "success");
+      setCountdown(10);
     } catch {
       showMessage("No hemos podido enviar el código. Inténtalo otra vez.");
     } finally {
