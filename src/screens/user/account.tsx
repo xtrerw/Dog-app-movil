@@ -154,13 +154,21 @@ export function AccountKawaiiScreen() {
       <View style={styles.hero}>
         <View style={styles.profileRow}>
           <View style={styles.avatar}>
-              <UserRound size={34} color={kawaii.primaryDark} strokeWidth={2.8} />
+              {isLoggedIn && user?.avatar? (
+                <Image
+                  source={{ uri: user.avatar }}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <UserRound size={34} color={kawaii.primaryDark} strokeWidth={2.8} />
+              )}
           </View>
 
           <View style={styles.profileCopy}>
             <Text style={styles.eyebrow}>Mi Cuenta</Text>
             <Text style={styles.title}>
-              {isLoggedIn ? "Bienvenido" : "Accede a tu cuenta"}
+              {isLoggedIn ? "Bienvenido " + (user?.name ?? "") : "Accede a tu cuenta"}
             </Text>
             <Text style={styles.description} numberOfLines={2}>
               {isLoggedIn ? user?.email ?? signedInCopy : signedOutCopy}
