@@ -20,7 +20,7 @@ const pages: Record<
     eyebrow: "Privacidad",
     title: "Politica de privacidad",
     intro:
-      "Ultima actualizacion: 23 de julio de 2026. Dogo Dogo usa tus datos para gestionar tu cuenta, tus perros y los paseos que decides registrar.",
+      "Ultima actualizacion: 23 de julio de 2026. TunkDog usa tus datos para gestionar tu cuenta, tus perros y los paseos que decides registrar.",
     sections: [
       {
         heading: "Datos que recogemos",
@@ -28,7 +28,7 @@ const pages: Record<
       },
       {
         heading: "Ubicacion",
-        text: "La ubicacion se solicita solo cuando inicias un paseo o carrera desde la app. Se usa para mostrar la ruta y calcular distancia, tiempo y velocidad. Si no das permiso, el seguimiento no empieza. Dogo Dogo no necesita acceder a tu ubicacion en segundo plano.",
+        text: "La ubicacion se solicita cuando inicias un paseo o carrera desde la app. Se usa para mostrar la ruta y calcular distancia, tiempo y velocidad. Si das permiso de ubicacion en segundo plano, TunkDog puede seguir registrando la ruta mientras el paseo esta activo. Si no das permiso, el seguimiento no empieza o puede detenerse al bloquear la app.",
       },
       {
         heading: "Fotos",
@@ -64,7 +64,7 @@ const pages: Record<
       },
       {
         heading: "Menores",
-        text: "Dogo Dogo no esta dirigida especificamente a ninos. Si crees que se han enviado datos de un menor sin autorizacion, solicita su eliminacion por el canal de soporte.",
+        text: "TunkDog no esta dirigida especificamente a ninos. Si crees que se han enviado datos de un menor sin autorizacion, solicita su eliminacion por el canal de soporte.",
       },
       {
         heading: "Cambios",
@@ -74,7 +74,7 @@ const pages: Record<
   },
   terms: {
     eyebrow: "Condiciones",
-    title: "Uso responsable de PePi Dogo",
+    title: "Uso responsable de TunkDog",
     intro:
       "La app esta pensada para acompanar carreras y paseos, pero las decisiones de seguridad siguen siendo tuyas.",
     sections: [

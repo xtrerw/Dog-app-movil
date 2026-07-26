@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Dogo Dogo",
-    "slug": "dogo-dogo",
+    "name": "TunkDog",
+    "slug": "tunkdog",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/dogicon.png",
-    "scheme": "dogapp",
+    "scheme": "tunkdog",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -31,7 +31,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Dogo Dogo necesita acceder a tus fotos para elegir la foto de tu perro.",
+          "photosPermission": "TunkDog necesita acceder a tus fotos para elegir la foto de tu perro.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -39,7 +39,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Dogo Dogo necesita tu ubicacion para registrar la ruta del paseo.",
+          "locationWhenInUsePermission": "TunkDog necesita tu ubicacion para registrar la ruta del paseo.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }

@@ -242,28 +242,17 @@ const normalizeWalkDogsResponse = (payload: unknown) =>
 
 const buildWalkPayload = (run: RunState, endedAt: number) => {
   const startedAt = run.startedAt ?? endedAt;
-  const durationSeconds = Math.max(
-    run.elapsedSeconds,
-    Math.round((endedAt - startedAt) / 1000),
-  );
   const distanceMeters = Math.round(run.distanceKm * 1000);
-  const durationHours = durationSeconds / 3600;
-  const avgSpeed =
-    durationHours > 0 ? Number((run.distanceKm / durationHours).toFixed(2)) : 0;
+  const trackLine = run.routePoints.map((point) => ({
+    longitude: point.longitude,
+    latitude: point.latitude,
+  }));
 
   return {
     startedAt: new Date(startedAt).toISOString(),
     endedAt: new Date(endedAt).toISOString(),
-    durationSeconds,
     distanceMeters,
-    avgSpeed,
-    routePoints: run.routePoints.map((point) => ({
-      latitude: point.latitude,
-      longitude: point.longitude,
-      accuracyMeters: point.accuracy,
-      speedKmh: point.speedKmh,
-      timestamp: new Date(point.timestamp).toISOString(),
-    })),
+    trackLine,
   };
 };
 

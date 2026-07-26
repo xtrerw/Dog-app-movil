@@ -2,7 +2,7 @@ import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 
 export const ANIME_MAP_STYLE = {
   version: 8,
-  name: "Dogo Dogo soft paseo map",
+  name: "TunkDog soft paseo map",
   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources: {
     openmaptiles: {

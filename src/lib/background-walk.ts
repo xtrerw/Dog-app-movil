@@ -270,7 +270,7 @@ export const startBackgroundWalkUpdates = async () => {
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: "Dogo Dogo",
+      notificationTitle: "TunkDog",
       notificationBody: "Registrando tu paseo.",
       notificationColor: "#F6C64A",
       killServiceOnDestroy: false,

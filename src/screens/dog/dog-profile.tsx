@@ -1,6 +1,14 @@
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  type InitialViewState,
+} from "@maplibre/maplibre-react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import type { Feature, FeatureCollection, LineString } from "geojson";
 import { ArrowLeft, Check, CircleQuestionMark, Pencil, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
@@ -16,6 +24,7 @@ import {
 } from "react-native";
 
 import { API_BASE_URL, api } from "@/src/lib/api";
+import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
@@ -46,6 +55,22 @@ type DogProfile = {
   activityCopy: string;
   favoriteRoute: string;
   metrics: DogMetric[];
+  todayRouteMap: TodayRouteMap;
+};
+
+type LngLat = [number, number];
+
+type TodayRouteMap = {
+  bounds: [number, number, number, number] | null;
+  featureCollection: FeatureCollection<LineString>;
+  pointCount: number;
+  walkCount: number;
+};
+
+type WalkTodayRouteDto = {
+  startedAt: string;
+  endedAt: string;
+  coordinates: LngLat[];
 };
 
 type WalkResponseMonthDto = {
@@ -61,6 +86,24 @@ type WalkResponseTodayDto = {
   totalDistanceMeters: number;
   totalDurationSeconds: number;
   avgSpeed: number;
+  walks: WalkTodayRouteDto[];
+};
+
+const MAP_CENTER: LngLat = [-3.72192, 40.42972];
+const DEFAULT_MAP_ZOOM = 11;
+const MIN_MAP_ZOOM = 5;
+const MAX_MAP_ZOOM = 19.5;
+const MAP_ATTRIBUTION =
+  process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim() ||
+  "OpenFreeMap / OpenStreetMap contributors";
+const EMPTY_TODAY_ROUTE_MAP: TodayRouteMap = {
+  bounds: null,
+  featureCollection: {
+    type: "FeatureCollection",
+    features: [],
+  },
+  pointCount: 0,
+  walkCount: 0,
 };
 
 const rankLabels: Record<string, string> = {
@@ -89,6 +132,195 @@ const readNumber = (value: unknown) => {
 
 const readResultData = (payload: unknown) =>
   isRecord(payload) && "data" in payload ? payload.data : payload;
+
+const readFiniteNumber = (value: unknown) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : null;
+  }
+
+  return null;
+};
+
+const isValidLngLat = ([longitude, latitude]: LngLat) =>
+  longitude >= -180 &&
+  longitude <= 180 &&
+  latitude >= -90 &&
+  latitude <= 90;
+
+const toLngLatCoordinate = (value: unknown): LngLat | null => {
+  if (Array.isArray(value)) {
+    const longitude = readFiniteNumber(value[0]);
+    const latitude = readFiniteNumber(value[1]);
+
+    if (longitude === null || latitude === null) {
+      return null;
+    }
+
+    const coordinate: LngLat = [longitude, latitude];
+
+    return isValidLngLat(coordinate) ? coordinate : null;
+  }
+
+  if (isRecord(value)) {
+    const longitude = readFiniteNumber(value.longitude ?? value.lng);
+    const latitude = readFiniteNumber(value.latitude ?? value.lat);
+
+    if (longitude === null || latitude === null) {
+      return null;
+    }
+
+    const coordinate: LngLat = [longitude, latitude];
+
+    return isValidLngLat(coordinate) ? coordinate : null;
+  }
+
+  return null;
+};
+
+const normalizeTrackCoordinates = (value: unknown) => {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.reduce<LngLat[]>((coordinates, point) => {
+    const coordinate = toLngLatCoordinate(point);
+
+    if (coordinate) {
+      coordinates.push(coordinate);
+    }
+
+    return coordinates;
+  }, []);
+};
+
+const parseTrackLinePayload = (value: unknown) => {
+  if (typeof value !== "string") {
+    return value;
+  }
+
+  const text = value.trim();
+
+  if (!text) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+const readTrackLineCoordinates = (trackLine: unknown): LngLat[] => {
+  const parsed = parseTrackLinePayload(trackLine);
+
+  if (isRecord(parsed)) {
+    const geoJsonType = readText(parsed.type).toLowerCase();
+
+    if (geoJsonType === "feature") {
+      return readTrackLineCoordinates(parsed.geometry);
+    }
+
+    if (geoJsonType === "linestring") {
+      return normalizeTrackCoordinates(parsed.coordinates);
+    }
+  }
+
+  return normalizeTrackCoordinates(parsed);
+};
+
+const normalizeTodayWalks = (value: unknown) => {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.reduce<WalkTodayRouteDto[]>((walks, item) => {
+    if (!isRecord(item)) {
+      return walks;
+    }
+
+    const coordinates = readTrackLineCoordinates(
+      item.trackLine ?? item.track_line ?? item.routePoints ?? item.coordinates,
+    );
+
+    if (coordinates.length > 1) {
+      walks.push({
+        startedAt: readText(item.startedAt ?? item.started_at),
+        endedAt: readText(item.endedAt ?? item.ended_at),
+        coordinates,
+      });
+    }
+
+    return walks;
+  }, []);
+};
+
+const expandRouteBounds = (
+  bounds: [number, number, number, number],
+): [number, number, number, number] => {
+  const [west, south, east, north] = bounds;
+  const longitudePadding =
+    west === east ? 0.002 : Math.max((east - west) * 0.12, 0.001);
+  const latitudePadding =
+    south === north ? 0.002 : Math.max((north - south) * 0.12, 0.001);
+
+  return [
+    Math.max(-180, west - longitudePadding),
+    Math.max(-90, south - latitudePadding),
+    Math.min(180, east + longitudePadding),
+    Math.min(90, north + latitudePadding),
+  ];
+};
+
+const buildTodayRouteMap = (walks: WalkTodayRouteDto[]): TodayRouteMap => {
+  const features = walks.map<Feature<LineString>>((walk, index) => ({
+    type: "Feature",
+    properties: {
+      endedAt: walk.endedAt,
+      startedAt: walk.startedAt,
+      walkIndex: index,
+    },
+    geometry: {
+      type: "LineString",
+      coordinates: walk.coordinates,
+    },
+  }));
+  const coordinates = features.reduce<LngLat[]>(
+    (points, feature) => points.concat(feature.geometry.coordinates as LngLat[]),
+    [],
+  );
+
+  if (features.length === 0 || coordinates.length === 0) {
+    return EMPTY_TODAY_ROUTE_MAP;
+  }
+
+  const [firstLongitude, firstLatitude] = coordinates[0];
+  const bounds = coordinates.reduce<[number, number, number, number]>(
+    ([west, south, east, north], [longitude, latitude]) => [
+      Math.min(west, longitude),
+      Math.min(south, latitude),
+      Math.max(east, longitude),
+      Math.max(north, latitude),
+    ],
+    [firstLongitude, firstLatitude, firstLongitude, firstLatitude],
+  );
+
+  return {
+    bounds: expandRouteBounds(bounds),
+    featureCollection: {
+      type: "FeatureCollection",
+      features,
+    },
+    pointCount: coordinates.length,
+    walkCount: features.length,
+  };
+};
 
 const parseDateParts = (value: unknown) => {
   const text = readText(value);
@@ -201,6 +433,7 @@ const normalizeWalkToday = (payload: unknown): WalkResponseTodayDto => {
       totalDistanceMeters: 0,
       totalDurationSeconds: 0,
       avgSpeed: 0,
+      walks: [],
     };
   }
 
@@ -214,6 +447,7 @@ const normalizeWalkToday = (payload: unknown): WalkResponseTodayDto => {
       readNumber(value.totalDurationSeconds ?? value.total_duration_seconds),
     ),
     avgSpeed: Math.max(0, readNumber(value.avgSpeed ?? value.avg_speed)),
+    walks: normalizeTodayWalks(value.walks ?? value.items),
   };
 };
 
@@ -425,6 +659,7 @@ const normalizeDogProfile = (
     ),
     favoriteRoute: readText(value.favoriteRoute) || "Sin ruta favorita",
     metrics: buildTodayMetrics(walkToday),
+    todayRouteMap: buildTodayRouteMap(walkToday.walks),
   };
 };
 
@@ -644,6 +879,19 @@ export function ProfileScreen() {
 
   const rankPercent = `${dog.monthlyRankPercent}%`;
   const progressWidth = `${dog.monthlyRankPercent}%` as `${number}%`;
+  const todayRouteMap = dog.todayRouteMap;
+  const hasTodayRoutes = todayRouteMap.walkCount > 0;
+  const todayRouteCamera: InitialViewState = todayRouteMap.bounds
+    ? {
+        bounds: todayRouteMap.bounds,
+        padding: { top: 36, right: 28, bottom: 36, left: 28 },
+      }
+    : { center: MAP_CENTER, zoom: DEFAULT_MAP_ZOOM };
+  const todayRouteSummary = hasTodayRoutes
+    ? `${todayRouteMap.walkCount} ${
+        todayRouteMap.walkCount === 1 ? "paseo" : "paseos"
+      } en el mapa`
+    : "Sin ruta registrada hoy";
 
   return (
     <ScrollView
@@ -857,20 +1105,98 @@ export function ProfileScreen() {
         </View>
       </View>
 
-      {/* <View style={styles.routePreview}>
-        <Text style={styles.routeEyebrow}>Ruta favorita</Text>
-        <Text selectable style={styles.routeTitle} numberOfLines={2}>
-          {dog.favoriteRoute}
-        </Text>
-        <View style={styles.favoriteRoutePreview}>
-          <View style={styles.routeStroke} />
-          <View style={styles.routeDotStart} />
-          <View style={styles.routeDotEnd} />
+      <View style={styles.todayRouteCard}>
+        <View style={styles.todayRouteHeader}>
+          <View style={styles.todayRouteHeaderText}>
+            <Text style={styles.routeEyebrow}>Ruta de hoy</Text>
+            <Text selectable style={styles.routeTitle} numberOfLines={2}>
+              {todayRouteSummary}
+            </Text>
+          </View>
+
+          {hasTodayRoutes ? (
+            <View style={styles.todayRouteBadge}>
+              <Text style={styles.todayRouteBadgeText}>
+                {todayRouteMap.pointCount} pts
+              </Text>
+            </View>
+          ) : null}
         </View>
-      </View> */}
+
+        <View style={styles.todayMapFrame}>
+          <MapLibreMap
+            style={styles.todayMap}
+            mapStyle={ANIME_MAP_STYLE}
+            androidView="texture"
+            attribution={false}
+            compass={false}
+            logo={false}
+            scaleBar={false}
+            tintColor={kawaii.primaryDark}
+            dragPan={hasTodayRoutes}
+            touchZoom={hasTodayRoutes}
+            doubleTapZoom={hasTodayRoutes}
+            doubleTapHoldZoom={hasTodayRoutes}
+            touchRotate={false}
+            touchPitch={false}
+          >
+            <Camera
+              key={todayRouteMap.bounds?.join(":") ?? "empty-today-route"}
+              initialViewState={todayRouteCamera}
+              minZoom={MIN_MAP_ZOOM}
+              maxZoom={MAX_MAP_ZOOM}
+            />
+
+            {hasTodayRoutes ? (
+              <GeoJSONSource
+                id="today-route-source"
+                data={todayRouteMap.featureCollection}
+              >
+                <Layer
+                  id="today-route-shadow"
+                  type="line"
+                  layout={{
+                    "line-cap": "round",
+                    "line-join": "round",
+                  }}
+                  paint={{
+                    "line-color": kawaii.text,
+                    "line-opacity": 0.22,
+                    "line-width": 9,
+                  }}
+                />
+                <Layer
+                  id="today-route-line"
+                  type="line"
+                  layout={{
+                    "line-cap": "round",
+                    "line-join": "round",
+                  }}
+                  paint={{
+                    "line-color": kawaii.primaryDark,
+                    "line-opacity": 0.96,
+                    "line-width": 5,
+                  }}
+                />
+              </GeoJSONSource>
+            ) : null}
+          </MapLibreMap>
+
+          {!hasTodayRoutes ? (
+            <View style={styles.todayRouteEmpty}>
+              <Text style={styles.todayRouteEmptyText}>
+                Sin paseo con ruta hoy
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <Text style={styles.todayRouteAttribution}>{MAP_ATTRIBUTION}</Text>
+      </View>
     </ScrollView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     gap: 14,
@@ -1188,14 +1514,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  routePreview: {
-    gap: 11,
+  todayRouteCard: {
+    gap: 12,
     borderWidth: 1,
     borderColor: kawaii.border,
     borderRadius: 26,
     padding: 16,
     backgroundColor: kawaii.surfaceWarm,
     boxShadow: kawaii.softShadow,
+  },
+  todayRouteHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  todayRouteHeaderText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
   },
   routeEyebrow: {
     color: kawaii.muted,
@@ -1209,42 +1546,52 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 28,
   },
-  favoriteRoutePreview: {
-    height: 78,
+  todayRouteBadge: {
+    minHeight: 34,
+    flexShrink: 0,
+    alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    backgroundColor: kawaii.surface,
+  },
+  todayRouteBadgeText: {
+    color: kawaii.primaryDark,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    fontVariant: ["tabular-nums"],
+  },
+  todayMapFrame: {
+    height: 214,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: kawaii.border,
     borderRadius: 22,
     backgroundColor: kawaii.surface,
   },
-  routeStroke: {
-    alignSelf: "center",
-    width: "72%",
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: kawaii.primary,
-    transform: [{ rotate: "-5deg" }],
+  todayMap: {
+    ...StyleSheet.absoluteFillObject,
   },
-  routeDotStart: {
-    position: "absolute",
-    left: 42,
-    bottom: 23,
-    width: 16,
-    height: 16,
-    borderWidth: 3,
-    borderColor: kawaii.surface,
-    borderRadius: 999,
-    backgroundColor: kawaii.orange,
+  todayRouteEmpty: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    backgroundColor: "rgba(255, 254, 248, 0.78)",
   },
-  routeDotEnd: {
-    position: "absolute",
-    right: 44,
-    top: 23,
-    width: 16,
-    height: 16,
-    borderWidth: 3,
-    borderColor: kawaii.surface,
-    borderRadius: 999,
-    backgroundColor: kawaii.text,
+  todayRouteEmptyText: {
+    color: kawaii.muted,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  todayRouteAttribution: {
+    color: kawaii.muted,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    textAlign: "right",
   },
   statusCard: {
     minHeight: 220,

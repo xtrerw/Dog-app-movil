@@ -35,7 +35,7 @@ const settingsItems = [
   {
     href: "/terms",
     title: "Condiciones de uso",
-    description: "Reglas de uso responsable de PePi Dogo.",
+    description: "Reglas de uso responsable de TunkDog.",
     Icon: FileText,
     iconStyle: "settingIconOrange",
   },

@@ -195,7 +195,7 @@ export function AccountKawaiiScreen() {
 
       <View style={styles.clubCard}>
         <View style={styles.clubCopy}>
-          <Text style={styles.clubTitle}>Club Dogo Dogo</Text>
+          <Text style={styles.clubTitle}>Club TunkDog</Text>
           <Text style={styles.clubText}>
             Paseos, perfiles y ayuda reunidos para cuidar mejor a tu compañero.
           </Text>
