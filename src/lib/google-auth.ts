@@ -35,8 +35,8 @@ export async function requestGoogleAuthData(): Promise<GoogleAuthData | null> {
   const res = await api.post("/auth/google/verify", { idToken });
 
   return {
-    accessToken: res.data.accessToken,
-    refreshToken: res.data.refreshToken,
-    user: res.data.user,
+    accessToken: res.data.data.accessToken,
+    refreshToken: res.data.data.refreshToken,
+    user: res.data.data.user,
   };
 }
