@@ -18,6 +18,11 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# IDE local device state
+.idea/*
+.idea/deviceManager.xml
+.idea/caches/deviceStreaming.xml
+
 # Metro
 .metro-health-check*
 
