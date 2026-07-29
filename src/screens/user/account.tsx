@@ -138,8 +138,14 @@ export function AccountKawaiiScreen() {
       }
 
       await signIn(authData);
-    } catch {
-      setMessage("No hemos podido entrar con Google.");
+    }catch (error) {
+      alert("GOOGLE_AUTH_ERROR"+error);
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "No hemos podido entrar con Google.",
+      );
+
     } finally {
       setGoogleLoading(false);
     }
