@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Button
 } from "react-native";
 import {
   Bone,
@@ -168,8 +167,6 @@ export function AccountKawaiiScreen() {
           </View>
 
           <View style={styles.profileCopy}>
-                  {/* Todo websocket 测试*/}
-                <Button title="测试 WebSocket" onPress={() => router.push("/ws-test")} />
             <Text style={styles.eyebrow}>Mi Cuenta</Text>
             <Text style={styles.title}>
               {isLoggedIn ? "Bienvenido " + (user?.name ?? "") : "Accede a tu cuenta"}

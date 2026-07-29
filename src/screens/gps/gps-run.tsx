@@ -11,12 +11,13 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { router, useFocusEffect } from "expo-router";
-import type { Feature, Point } from "geojson";
+import type { Feature, LineString, Point } from "geojson";
 import { MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -34,6 +35,7 @@ import { useWalkSession } from "@/src/context/walk-session-context";
 import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
 import { api, API_BASE_URL } from "@/src/lib/api";
 import {
+  appendLocationsToStoredWalk,
   clearStoredWalkSession,
   finishStoredWalkSession,
   hasStartedBackgroundWalkUpdates,
@@ -46,6 +48,7 @@ import {
 } from "@/src/lib/background-walk";
 import {
   formatTime,
+  getNextRunPointState,
   MAP_CENTER,
   toRoutePoint,
   type RoutePoint,
@@ -75,6 +78,7 @@ type CameraState = {
   center: LngLat;
   zoom: number;
 };
+type PermissionSheetMode = "foreground-settings" | "background" | null;
 
 const createRunState = (): RunState => ({
   routePoints: [],
@@ -106,6 +110,7 @@ const getCameraState = (
 const clampMapZoom = (zoom: number) =>
   Math.min(MAX_MAP_ZOOM, Math.max(MIN_MAP_ZOOM, zoom));
 
+// 创建 GPS 点，用来显示开始点、结束点和狗狗当前位置。
 const createPointFeature = (point: Coordinate): Feature<Point> => ({
   type: "Feature",
   properties: {},
@@ -114,7 +119,15 @@ const createPointFeature = (point: Coordinate): Feature<Point> => ({
     coordinates: toLngLat(point),
   },
 });
-
+// 把多个 GPS 点转换成 GeoJSON LineString，MapLibre 才能画路线
+const createRouteFeature = (points: Coordinate[]): Feature<LineString> => ({
+  type: "Feature",
+  properties: {},
+  geometry: {
+    type: "LineString",
+    coordinates: points.map(toLngLat), // 注意顺序是 [longitude, latitude]
+  },
+});
 const formatPace = (secondsPerKm: number) => {
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
     return "--";
@@ -283,6 +296,9 @@ export function RunTrackerScreen() {
   const { finishDogWalk, startDogWalk } = useWalkSession();
   const isLoggedIn = Boolean(user);
   const cameraRef = useRef<CameraRef | null>(null);
+  // 前台实时 GPS 监听，负责让地图路线马上更新
+  const foregroundLocationSubscriptionRef =
+    useRef<Location.LocationSubscription | null>(null);
   const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -294,7 +310,30 @@ export function RunTrackerScreen() {
   const [loadingDogs, setLoadingDogs] = useState(false);
   const [dogPickerVisible, setDogPickerVisible] = useState(false);
   const [guestPromptVisible, setGuestPromptVisible] = useState(false);
+  const [permissionSheetMode, setPermissionSheetMode] =
+    useState<PermissionSheetMode>(null);
+  const [backgroundTrackingEnabled, setBackgroundTrackingEnabled] =
+    useState(false);
   const [dogPickerError, setDogPickerError] = useState("");
+
+  const startBackgroundWalkUpdatesIfAllowed = useCallback(async () => {
+    // 只检查后台权限，不主动弹系统设置页；Empezar paseo 不能因为后台权限打断用户。
+    const backgroundPermission = await Location.getBackgroundPermissionsAsync();
+
+    if (!backgroundPermission.granted) {
+      setBackgroundTrackingEnabled(false);
+      return false;
+    }
+
+    try {
+      await startBackgroundWalkUpdates();
+      setBackgroundTrackingEnabled(true);
+      return true;
+    } catch {
+      setBackgroundTrackingEnabled(false);
+      return false;
+    }
+  }, []);
 
   const loadDogs = useCallback(async (signal?: AbortSignal) => {
     if (!isLoggedIn) {
@@ -353,16 +392,10 @@ export function RunTrackerScreen() {
     }
 
     const hasStarted = await hasStartedBackgroundWalkUpdates();
+    setBackgroundTrackingEnabled(hasStarted);
 
     if (!hasStarted) {
-      try {
-        await startBackgroundWalkUpdates();
-      } catch {
-        setRun((previous) => ({
-          ...previous,
-          locationError: "El seguimiento en segundo plano se ha detenido.",
-        }));
-      }
+      void startBackgroundWalkUpdatesIfAllowed();
     }
 
     setIsRunning(true);
@@ -370,7 +403,7 @@ export function RunTrackerScreen() {
     if (storedSession.dogId) {
       startDogWalk(storedSession.dogId);
     }
-  }, [startDogWalk]);
+  }, [startBackgroundWalkUpdatesIfAllowed, startDogWalk]);
 
   useEffect(() => {
     void syncStoredWalk();
@@ -425,6 +458,74 @@ export function RunTrackerScreen() {
   const triggerHaptic = () => {
     if (Platform.OS === "ios") {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+  };
+
+  const stopForegroundWalkUpdates = () => {
+    // watchPositionAsync 返回的订阅必须手动移除，否则结束 paseo 后还会继续定位耗电。
+    foregroundLocationSubscriptionRef.current?.remove();
+    foregroundLocationSubscriptionRef.current = null;
+  };
+
+  const closePermissionSheet = () => {
+    setPermissionSheetMode(null);
+  };
+
+  const openLocationSettings = () => {
+    // 当系统不允许再次弹权限框时，只能把用户带到 App 设置页手动开启。
+    setPermissionSheetMode(null);
+    void Linking.openSettings().catch(() => {
+      setRun((previous) => ({
+        ...previous,
+        locationError: "Abre los ajustes del telefono para activar ubicacion.",
+      }));
+    });
+  };
+
+  const requestForegroundWalkPermission = async () => {
+    // Empezar paseo 只请求前台定位，这样用户不会被后台定位权限直接带去设置页。
+    const foreground = await Location.requestForegroundPermissionsAsync();
+
+    if (foreground.granted) {
+      return true;
+    }
+
+    setRun((previous) => ({
+      ...previous,
+      locationError: foreground.canAskAgain
+        ? "Permiso de ubicacion denegado. Puedes intentarlo otra vez."
+        : "Activa ubicacion desde ajustes para empezar el paseo.",
+    }));
+
+    if (!foreground.canAskAgain) {
+      setPermissionSheetMode("foreground-settings");
+    }
+
+    return false;
+  };
+
+  const requestBackgroundWalkPermission = async () => {
+    closePermissionSheet();
+
+    const permission = await requestBackgroundWalkPermissions();
+
+    if (!permission.granted) {
+      setRun((previous) => ({
+        ...previous,
+        locationError:
+          permission.message ??
+          "Permite ubicacion siempre para continuar con la pantalla bloqueada.",
+      }));
+      return;
+    }
+
+    const started = await startBackgroundWalkUpdatesIfAllowed();
+
+    if (!started) {
+      setRun((previous) => ({
+        ...previous,
+        locationError: "No se ha podido activar ubicacion en segundo plano.",
+      }));
     }
   };
 
@@ -485,6 +586,7 @@ export function RunTrackerScreen() {
     setIsStarting(true);
 
     try {
+      stopForegroundWalkUpdates();
       await stopBackgroundWalkUpdates();
       await clearStoredWalkSession();
 
@@ -498,18 +600,20 @@ export function RunTrackerScreen() {
         return;
       }
 
-      const permission = await requestBackgroundWalkPermissions();
+      const hasForegroundPermission = await requestForegroundWalkPermission();
 
-      if (!permission.granted) {
-        setRun((previous) => ({
-          ...previous,
-          locationError: permission.message ?? "Permiso de ubicacion denegado.",
-        }));
+      if (!hasForegroundPermission) {
         return;
       }
 
+      // Android 上弹出系统对话框，请用户开启高精度定位模式；iOS 没有这个 API。
+      if (Platform.OS === "android") {
+        await Location.enableNetworkProviderAsync().catch(() => undefined);
+      }
+
+      // 第一个点也使用最高精度，避免路线一开始就偏移。
       const initialLocation = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
+        accuracy: Location.Accuracy.BestForNavigation,
       });
       const firstPoint = toRoutePoint(initialLocation);
       const initialWarning =
@@ -532,9 +636,58 @@ export function RunTrackerScreen() {
         locationError: initialWarning,
         startedAt,
       });
-      await startBackgroundWalkUpdates();
+
+      // 如果用户以前已经允许后台定位，就自动启用；未允许时不打断开始 paseo。
+      void startBackgroundWalkUpdatesIfAllowed();
 
       setRun(nextRun);
+
+      // 前台实时监听位置：让路线和狗狗 marker 不用等后台任务，马上动
+      foregroundLocationSubscriptionRef.current =
+        await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.BestForNavigation,
+            distanceInterval: 1,
+            timeInterval: 1000,
+          },
+          (location) => {
+            const nextPoint = toRoutePoint(location);
+
+            // 前台拿到的点也写入同一份本地会话，确保最后上传的 LineString 不会少点。
+            void appendLocationsToStoredWalk([location])
+              .then((session) => {
+                if (!session || session.status !== "running") {
+                  return;
+                }
+
+                setRun(createRunStateFromStoredWalk(session));
+              })
+              .catch(() => {
+                // 如果本地存储临时失败，至少先更新 UI，让用户仍然能看到实时路线。
+                setRun((previous) => {
+                  const previousPoint =
+                    previous.routePoints[previous.routePoints.length - 1];
+
+                  const next = getNextRunPointState(
+                    previousPoint,
+                    nextPoint,
+                    previous.distanceKm,
+                  );
+
+                  return {
+                    ...previous,
+                    routePoints: next.shouldAppend
+                      ? [...previous.routePoints, nextPoint]
+                      : previous.routePoints,
+                    distanceKm: next.distanceKm,
+                    currentSpeedKmh: next.speedKmh,
+                    locationError: next.locationError,
+                  };
+                });
+              });
+          },
+        );
+
       setActiveWalkDogId(dogId);
       setIsRunning(true);
 
@@ -544,7 +697,12 @@ export function RunTrackerScreen() {
 
       triggerHaptic();
     } catch (error) {
+      stopForegroundWalkUpdates();
+      await stopBackgroundWalkUpdates();
+      setBackgroundTrackingEnabled(false);
       await clearStoredWalkSession();
+      setActiveWalkDogId(null);
+      setIsRunning(false);
       setRun((previous) => ({
         ...previous,
         locationError:
@@ -567,6 +725,8 @@ export function RunTrackerScreen() {
     const storedSession = await finishStoredWalkSession(endedAt);
 
     await stopBackgroundWalkUpdates();
+    setBackgroundTrackingEnabled(false);
+    stopForegroundWalkUpdates();
 
     const sourceRun = storedSession
       ? createRunStateFromStoredWalk(storedSession, endedAt)
@@ -620,6 +780,9 @@ export function RunTrackerScreen() {
     }
 
     await stopBackgroundWalkUpdates();
+    setBackgroundTrackingEnabled(false);
+    stopForegroundWalkUpdates();
+
     await clearStoredWalkSession();
     setIsRunning(false);
     finishDogWalk(activeWalkDogId ?? selectedDog?.id);
@@ -645,7 +808,14 @@ export function RunTrackerScreen() {
       })),
     [run.routePoints],
   );
-
+  // 至少两个点才能画出一条线
+  const routeLine = useMemo(
+    () =>
+      routeCoordinates.length > 1
+        ? createRouteFeature(routeCoordinates)
+        : null,
+    [routeCoordinates],
+  );
   const currentCoordinate =
     routeCoordinates[routeCoordinates.length - 1] ?? MAP_CENTER;
   const startPoint = routeCoordinates[0];
@@ -786,6 +956,36 @@ export function RunTrackerScreen() {
             "finish-marker": FINISH_MARKER_IMAGE,
           }}
         />
+        {/* 实时路线 */}
+        {routeLine ? (
+          <GeoJSONSource id="walk-route-source" data={routeLine}>
+            {/* 外层白线，让路线在浅色地图上也清楚 */}
+            <Layer
+              id="walk-route-outline-layer"
+              type="line"
+              style={{
+                lineColor: "#FFF8E7",
+                lineWidth: 8,
+                lineOpacity: 0.95,
+                lineCap: "round",
+                lineJoin: "round",
+              }}
+            />
+
+            {/* 内层黄色线，真正的 paseo 路线 */}
+            <Layer
+              id="walk-route-layer"
+              type="line"
+              style={{
+                lineColor: kawaii.primaryDark,
+                lineWidth: 5,
+                lineOpacity: 0.95,
+                lineCap: "round",
+                lineJoin: "round",
+              }}
+            />
+          </GeoJSONSource>
+        ) : null}
 
         {startMarker ? (
           <GeoJSONSource id="start-marker-source" data={startMarker}>
@@ -957,6 +1157,22 @@ export function RunTrackerScreen() {
           ) : null}
         </View>
 
+        {isRunning && !backgroundTrackingEnabled ? (
+          <View style={styles.backgroundPermissionRow}>
+            <Text style={styles.backgroundPermissionText} numberOfLines={2}>
+              Pantalla bloqueada: activa ubicacion siempre.
+            </Text>
+            <Pressable
+              accessibilityLabel="Activar ubicacion en segundo plano"
+              accessibilityRole="button"
+              style={styles.backgroundPermissionButton}
+              onPress={() => setPermissionSheetMode("background")}
+            >
+              <Text style={styles.backgroundPermissionButtonText}>Activar</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <Text style={styles.attributionText}>{MAP_ATTRIBUTION}</Text>
       </View>
 
@@ -1074,6 +1290,74 @@ export function RunTrackerScreen() {
                 </View>
               )
             ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={permissionSheetMode !== null}
+        onRequestClose={closePermissionSheet}
+      >
+        <View style={styles.dogPickerRoot}>
+          <Pressable
+            accessibilityLabel="Cerrar aviso de permisos"
+            style={styles.dogPickerBackdrop}
+            onPress={closePermissionSheet}
+          />
+          <View style={[styles.dogPickerPanel, { paddingBottom: insets.bottom + 18 }]}>
+            <View style={styles.dogPickerHeader}>
+              <Text style={styles.dogPickerTitle}>
+                {permissionSheetMode === "background"
+                  ? "Continuar con pantalla bloqueada"
+                  : "Permitir ubicacion"}
+              </Text>
+              <Pressable
+                accessibilityLabel="Cerrar aviso"
+                accessibilityRole="button"
+                hitSlop={8}
+                style={styles.dogPickerCloseButton}
+                onPress={closePermissionSheet}
+              >
+                <X size={18} color={kawaii.text} strokeWidth={2.8} />
+              </Pressable>
+            </View>
+
+            <View style={styles.dogPickerStatus}>
+              <Text style={styles.dogPickerStatusText}>
+                {permissionSheetMode === "background"
+                  ? "Para seguir registrando el paseo con la pantalla bloqueada, elige ubicacion siempre y vuelve a TunkDog."
+                  : "El sistema ya no permite mostrar el aviso de ubicacion. Abre ajustes para activarla manualmente."}
+              </Text>
+              <View style={styles.permissionActionRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.dogPickerRetryButton}
+                  onPress={
+                    permissionSheetMode === "background"
+                      ? () => void requestBackgroundWalkPermission()
+                      : openLocationSettings
+                  }
+                >
+                  <Text style={styles.dogPickerRetryText}>
+                    {permissionSheetMode === "background"
+                      ? "Abrir permisos"
+                      : "Abrir ajustes"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  style={[
+                    styles.dogPickerRetryButton,
+                    styles.permissionSecondaryButton,
+                  ]}
+                  onPress={closePermissionSheet}
+                >
+                  <Text style={styles.dogPickerRetryText}>Ahora no</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
         </View>
       </Modal>
@@ -1296,6 +1580,35 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 14,
   },
+  backgroundPermissionRow: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  backgroundPermissionText: {
+    flex: 1,
+    minWidth: 0,
+    color: kawaii.muted,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  backgroundPermissionButton: {
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    backgroundColor: kawaii.cardAccent,
+  },
+  backgroundPermissionButtonText: {
+    color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+  },
   buttonDisabled: {
     opacity: 0.5,
   },
@@ -1379,6 +1692,14 @@ const styles = StyleSheet.create({
     color: kawaii.text,
     fontFamily: fonts.bold,
     fontSize: 14,
+  },
+  permissionActionRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+  },
+  permissionSecondaryButton: {
+    backgroundColor: kawaii.surfaceWarm,
   },
   dogPickerList: {
     maxHeight: 318,
