@@ -2,7 +2,7 @@
   "expo": {
     "name": "TunkDog",
     "slug": "tunkdog",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/dogicon.png",
     "scheme": "tunkdog",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.tunkbook.dogapp",
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#ffc107",
         "foregroundImage": "./assets/images/dogicon.png"
