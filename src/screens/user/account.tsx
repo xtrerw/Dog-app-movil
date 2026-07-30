@@ -138,7 +138,7 @@ export function AccountKawaiiScreen() {
       }
 
       await signIn(authData);
-    } catch (error) {
+    } catch(error) {
       console.log("Google login error", error);
       setMessage("No hemos podido entrar con Google.");
     } finally {
