@@ -57,7 +57,7 @@
           }
         }
       ],
-      "@react-native-google-signin/google-signin",
+      "./plugins/with-google-signin",
       "expo-secure-store"
     ],
     "experiments": {
