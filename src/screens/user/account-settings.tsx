@@ -4,18 +4,30 @@ import {
   FileText,
   LogOut,
   ShieldCheck,
+  Trash2,
 } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
+import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
 const privacyTitle = "Pol\u00edtica de privacidad";
 const privacyCopy = "Datos, ubicaci\u00f3n y control de permisos.";
 const helpTitle = "Centro de ayuda";
-const helpCopy = "Guía en 3 pasos para registrar paseos.";
+const helpCopy = "Gu\u00eda en 3 pasos para registrar paseos.";
 const signOutTitle = "Cerrar sesi\u00f3n";
+const deleteAccountTitle = "Eliminar cuenta";
 
 const settingsItems = [
   {
@@ -43,11 +55,51 @@ const settingsItems = [
 
 export function AccountSettingsScreen() {
   const { user, signOut } = useAuth();
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const isLoggedIn = Boolean(user);
 
   const handleSignOut = async () => {
     await signOut();
     router.replace("/account");
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deletingAccount) {
+      return;
+    }
+
+    setDeletingAccount(true);
+
+    try {
+      await api.delete("/users/me");
+      await signOut();
+      router.replace("/account");
+    } catch {
+      setDeletingAccount(false);
+      Alert.alert(
+        "No hemos podido eliminar la cuenta",
+        "Intentalo de nuevo en unos minutos.",
+      );
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    if (deletingAccount) {
+      return;
+    }
+
+    Alert.alert(
+      deleteAccountTitle,
+      "Se eliminara tu cuenta, tus perros, imagenes, paseos y rutas GPS. Esta accion no se puede deshacer.",
+      [
+        { style: "cancel", text: "Cancelar" },
+        {
+          onPress: () => void handleDeleteAccount(),
+          style: "destructive",
+          text: "Eliminar",
+        },
+      ],
+    );
   };
 
   return (
@@ -79,14 +131,37 @@ export function AccountSettingsScreen() {
         ))}
 
         {isLoggedIn ? (
-          <Pressable
-            accessibilityRole="button"
-            style={[styles.settingItem, styles.signOutItem]}
-            onPress={handleSignOut}
-          >
-            <LogOut size={20} color={kawaii.text} strokeWidth={2.8} />
-            <Text style={styles.signOutTitle}>{signOutTitle}</Text>
-          </Pressable>
+          <>
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.settingItem, styles.signOutItem]}
+              onPress={handleSignOut}
+            >
+              <LogOut size={20} color={kawaii.text} strokeWidth={2.8} />
+              <Text style={styles.signOutTitle}>{signOutTitle}</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={deletingAccount}
+              style={[
+                styles.settingItem,
+                styles.signOutItem,
+                styles.deleteAccountItem,
+                deletingAccount ? styles.accountActionDisabled : undefined,
+              ]}
+              onPress={confirmDeleteAccount}
+            >
+              {deletingAccount ? (
+                <ActivityIndicator color={kawaii.white} />
+              ) : (
+                <Trash2 size={20} color={kawaii.white} strokeWidth={2.8} />
+              )}
+              <Text style={styles.deleteAccountTitle}>
+                {deletingAccount ? "Eliminando cuenta..." : deleteAccountTitle}
+              </Text>
+            </Pressable>
+          </>
         ) : null}
       </View>
     </ScrollView>
@@ -149,6 +224,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: kawaii.primary,
   },
+  deleteAccountItem: {
+    borderColor: "#b95243",
+    backgroundColor: kawaii.danger,
+  },
+  accountActionDisabled: {
+    opacity: 0.68,
+  },
   settingIcon: {
     width: 58,
     height: 58,
@@ -187,6 +269,11 @@ const styles = StyleSheet.create({
   },
   signOutTitle: {
     color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 16,
+  },
+  deleteAccountTitle: {
+    color: kawaii.white,
     fontFamily: fonts.bold,
     fontSize: 16,
   },

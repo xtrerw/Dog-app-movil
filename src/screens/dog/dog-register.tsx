@@ -113,7 +113,6 @@ export function DogRegisterScreen() {
     setAvatarSource({ uri: selectedUri });
     setAvatarUri(selectedUri);
     setAvatarReady(true);
-    setMessage("Foto de perfil seleccionada.");
   };
 
   const handleAgeChange = (value: string) => {
