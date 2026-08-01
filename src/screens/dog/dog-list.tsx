@@ -5,10 +5,21 @@ import {
   ChevronRight,
   LogIn,
   Plus,
+  Trash2,
 } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Animated,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,6 +50,8 @@ const listWaveStrokePath =
   "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
 const dogImage = require("@/assets/images/bg-home.webp");
 const dogRegistroImage = require("@/assets/images/doglisticon.webp");
+const deleteActionWidth = 50;
+const deleteSwipeThreshold = 42;
 
 type DogListItem = {
   id: string;
@@ -255,6 +268,126 @@ const normalizeDogsResponse = (payload: unknown) =>
     return items;
   }, []);
 
+type SwipeDeleteRowProps = {
+  children: ReactNode;
+  dog: DogListItem;
+  isDeleting: boolean;
+  onDelete: (dog: DogListItem) => void;
+};
+
+function SwipeDeleteRow({
+  children,
+  dog,
+  isDeleting,
+  onDelete,
+}: SwipeDeleteRowProps) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const offsetRef = useRef(0);
+  const wasDeletingRef = useRef(false);
+
+  const close = useCallback(() => {
+    offsetRef.current = 0;
+    Animated.spring(translateX, {
+      bounciness: 0,
+      toValue: 0,
+      useNativeDriver: false,
+    }).start();
+  }, [translateX]);
+
+  const open = useCallback(() => {
+    offsetRef.current = -deleteActionWidth;
+    Animated.spring(translateX, {
+      bounciness: 0,
+      toValue: -deleteActionWidth,
+      useNativeDriver: false,
+    }).start();
+  }, [translateX]);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          Math.abs(gesture.dx) > 8 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.35,
+        onPanResponderGrant: () => {
+          translateX.stopAnimation((value) => {
+            offsetRef.current = value;
+          });
+        },
+        onPanResponderMove: (_event, gesture) => {
+          const nextValue = Math.max(
+            -deleteActionWidth,
+            Math.min(0, offsetRef.current + gesture.dx),
+          );
+          translateX.setValue(nextValue);
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          const nextValue = offsetRef.current + gesture.dx;
+
+          if (nextValue < -deleteSwipeThreshold || gesture.vx < -0.35) {
+            open();
+            return;
+          }
+
+          close();
+        },
+        onPanResponderTerminate: close,
+      }),
+    [close, open, translateX],
+  );
+
+  useEffect(() => {
+    if (isDeleting) {
+      wasDeletingRef.current = true;
+      open();
+      return;
+    }
+
+    if (wasDeletingRef.current) {
+      wasDeletingRef.current = false;
+      close();
+    }
+  }, [close, isDeleting, open]);
+
+  const cardMarginRight = translateX.interpolate({
+    extrapolate: "clamp",
+    inputRange: [-deleteActionWidth, 0],
+    outputRange: [deleteActionWidth + 8, 0],
+  });
+
+  return (
+    <View style={styles.swipeRow}>
+      <Pressable
+        accessibilityLabel={`Eliminar ${dog.name}`}
+        accessibilityRole="button"
+        disabled={isDeleting}
+        onPress={() => {
+          close();
+          onDelete(dog);
+        }}
+        style={[
+          styles.deleteAction,
+          isDeleting ? styles.deleteActionDisabled : undefined,
+        ]}
+      >
+        {isDeleting ? (
+          <ActivityIndicator color={kawaii.white} size="small" />
+        ) : (
+          <>
+            <Trash2 color={kawaii.white} size={22} strokeWidth={2.8} />
+            {/* <Text style={styles.deleteActionText}>Eliminar</Text> */}
+          </>
+        )}
+      </Pressable>
+      <Animated.View
+        {...panResponder.panHandlers}
+        style={[styles.swipeCardSlot, { marginRight: cardMarginRight }]}
+      >
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
 export function DogListScreen() {
   const { width } = useWindowDimensions();
   const { user, loadingUser } = useAuth();
@@ -262,6 +395,7 @@ export function DogListScreen() {
   const [dogs, setDogs] = useState<DogListItem[]>([]);
   const [loadingDogs, setLoadingDogs] = useState(true);
   const [listError, setListError] = useState("");
+  const [deletingDogId, setDeletingDogId] = useState<string | null>(null);
   const isLoggedIn = Boolean(user);
   const waveWidth = Math.max(width + 18, 390);
 
@@ -299,6 +433,47 @@ export function DogListScreen() {
     [user],
   );
 
+  const handleDeleteDog = useCallback(
+    async (dog: DogListItem) => {
+      if (deletingDogId) {
+        return;
+      }
+
+      setDeletingDogId(dog.id);
+      setListError("");
+
+      try {
+        await api.delete(`/dogs/${encodeURIComponent(dog.id)}`);
+        setDogs((currentDogs) =>
+          currentDogs.filter((currentDog) => currentDog.id !== dog.id),
+        );
+      } catch {
+        setListError("No hemos podido eliminar este perro.");
+      } finally {
+        setDeletingDogId(null);
+      }
+    },
+    [deletingDogId],
+  );
+
+  const confirmDeleteDog = useCallback(
+    (dog: DogListItem) => {
+      if (activeDogId === dog.id) {
+        setListError("Termina el paseo antes de eliminar este perro.");
+        return;
+      }
+
+      Alert.alert("Eliminar perro", `¿Eliminar a ${dog.name}?`, [
+        { style: "cancel", text: "Cancelar" },
+        {
+          onPress: () => void handleDeleteDog(dog),
+          style: "destructive",
+          text: "Eliminar",
+        },
+      ]);
+    },
+    [activeDogId, handleDeleteDog],
+  );
   useFocusEffect(
     useCallback(() => {
       const controller = new AbortController();
@@ -455,66 +630,83 @@ export function DogListScreen() {
                 const isDogWalking = activeDogId === dog.id;
 
                 return (
-                  <Link
-                    asChild
-                    href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
+                  <SwipeDeleteRow
+                    dog={dog}
+                    isDeleting={deletingDogId === dog.id}
                     key={dog.id}
+                    onDelete={confirmDeleteDog}
                   >
-                    <Pressable style={styles.dogCard}>
-                      <View style={styles.imageFrame}>
-                        <Image
-                          source={dog.image}
-                          style={styles.dogImage}
-                          contentFit="cover"
-                        />
-                      </View>
+                    <Link
+                      asChild
+                      href={{ pathname: "/dogs/[id]", params: { id: dog.id } }}
+                    >
+                      <Pressable
+                        disabled={deletingDogId === dog.id}
+                        style={styles.dogCard}
+                      >
+                        <View style={styles.imageFrame}>
+                          <Image
+                            source={dog.image}
+                            style={styles.dogImage}
+                            contentFit="cover"
+                          />
+                        </View>
 
-                      <View style={styles.dogInfo}>
-                        <View style={styles.nameRow}>
-                          <Text style={styles.dogName} numberOfLines={1}>
-                            {dog.name}
-                          </Text>
-                          <View style={styles.dogBadgeRow}>
-                            <View style={styles.goalPill}>
-                              <ActivityIcon
-                                size={13}
-                                color={kawaii.green}
-                                strokeWidth={2.8}
-                              />
-                              <Text style={styles.goalPillText}>
-                                {dog.monthlyGoalPercent}%
-                              </Text>
+                        <View style={styles.dogInfo}>
+                          <View style={styles.nameRow}>
+                            <Text style={styles.dogName} numberOfLines={1}>
+                              {dog.name}
+                            </Text>
+                            <View style={styles.dogBadgeRow}>
+                              <View style={styles.goalPill}>
+                                <ActivityIcon
+                                  size={13}
+                                  color={kawaii.green}
+                                  strokeWidth={2.8}
+                                />
+                                <Text style={styles.goalPillText}>
+                                  {dog.monthlyGoalPercent}%
+                                </Text>
+                              </View>
                             </View>
+                          </View>
+
+                          <Text style={styles.dogMeta}>
+                            {dog.breed} - {dog.dogType} - {dog.age}
+                          </Text>
+                          <View style={styles.walkStateRow}>
+                            <View
+                              style={[
+                                styles.walkStateDot,
+                                isDogWalking
+                                  ? styles.walkStateDotActive
+                                  : undefined,
+                              ]}
+                            />
+                            <Text
+                              style={[
+                                styles.walkStateText,
+                                isDogWalking
+                                  ? styles.walkStateTextActive
+                                  : undefined,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {isDogWalking ? "Paseando..." : "Descansando"}
+                            </Text>
                           </View>
                         </View>
 
-                        <Text style={styles.dogMeta}>
-                          {dog.breed} - {dog.dogType} - {dog.age}
-                        </Text>
-                        <View style={styles.walkStateRow}>
-                          <View
-                            style={[
-                              styles.walkStateDot,
-                              isDogWalking ? styles.walkStateDotActive : undefined,
-                            ]}
+                        <View style={styles.chevronBox}>
+                          <ChevronRight
+                            size={22}
+                            color={kawaii.text}
+                            strokeWidth={2.8}
                           />
-                          <Text
-                            style={[
-                              styles.walkStateText,
-                              isDogWalking ? styles.walkStateTextActive : undefined,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {isDogWalking ? "Paseando..." : "Descansando"}
-                          </Text>
                         </View>
-                      </View>
-
-                      <View style={styles.chevronBox}>
-                        <ChevronRight size={22} color={kawaii.text} strokeWidth={2.8} />
-                      </View>
-                    </Pressable>
-                  </Link>
+                      </Pressable>
+                    </Link>
+                  </SwipeDeleteRow>
                 );
               })
             : null}
@@ -595,7 +787,6 @@ const styles = StyleSheet.create({
   addButton: {
     position: "relative",
     minHeight: 112,
-    overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
@@ -699,6 +890,14 @@ const styles = StyleSheet.create({
   dogList: {
     gap: 14,
   },
+  swipeRow: {
+    position: "relative",
+    borderRadius: 22,
+  },
+  swipeCardSlot: {
+    position: "relative",
+    zIndex: 1,
+  },
   dogCard: {
     minHeight: 106,
     flexDirection: "row",
@@ -710,6 +909,28 @@ const styles = StyleSheet.create({
     padding: 11,
     backgroundColor: kawaii.surface,
     boxShadow: kawaii.softShadow,
+  },
+
+  deleteAction: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: deleteActionWidth,
+    minHeight: 106,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 22,
+    backgroundColor: kawaii.danger,
+  },
+  deleteActionDisabled: {
+    opacity: 0.62,
+  },
+  deleteActionText: {
+    color: kawaii.white,
+    fontFamily: fonts.bold,
+    fontSize: 13,
   },
   imageFrame: {
     width: 72,
