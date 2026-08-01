@@ -128,16 +128,12 @@ const createRouteFeature = (points: Coordinate[]): Feature<LineString> => ({
     coordinates: points.map(toLngLat), // 注意顺序是 [longitude, latitude]
   },
 });
-const formatPace = (secondsPerKm: number) => {
-  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
-    return "--";
+const formatSpeedKmh = (speedKmh: number) => {
+  if (!Number.isFinite(speedKmh) || speedKmh <= 0) {
+    return "0.0";
   }
 
-  const roundedSeconds = Math.round(secondsPerKm);
-  const minutes = Math.floor(roundedSeconds / 60);
-  const seconds = roundedSeconds % 60;
-
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  return speedKmh.toFixed(1);
 };
 
 const MAP_ATTRIBUTION =
@@ -825,8 +821,8 @@ export function RunTrackerScreen() {
     run.elapsedSeconds > 0 ||
     routeCoordinates.length > 0 ||
     run.distanceKm > 0;
-  const paceLabel = formatPace(
-    run.distanceKm > 0 ? run.elapsedSeconds / run.distanceKm : 0,
+  const averageSpeedLabel = formatSpeedKmh(
+    run.elapsedSeconds > 0 ? run.distanceKm / (run.elapsedSeconds / 3600) : 0,
   );
 
   const startMarker = useMemo(
@@ -867,9 +863,9 @@ export function RunTrackerScreen() {
       unit: "km",
     },
     {
-      label: "Ritmo",
-      value: paceLabel,
-      unit: "/km",
+      label: "Velocidad",
+      value: averageSpeedLabel,
+      unit: "km/h",
     },
   ];
 
