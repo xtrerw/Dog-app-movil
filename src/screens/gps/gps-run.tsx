@@ -12,7 +12,7 @@ import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { router, useFocusEffect } from "expo-router";
 import type { Feature, LineString, Point } from "geojson";
-import { MapPin, Plus, X } from "lucide-react-native";
+import { Info, MapPin, Plus, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -1180,15 +1180,19 @@ export function RunTrackerScreen() {
               ]}
               onPress={() => void resetRun()}
             >
-              <Text style={styles.resetButtonText}>Reset</Text>
+              <Text style={styles.resetButtonText}>Reiniciar</Text>
+              
             </Pressable>
           ) : null}
         </View>
 
         {isRunning && !backgroundTrackingEnabled ? (
           <View style={styles.backgroundPermissionRow}>
+            <View style={styles.backgroundPermissionIcon}>
+              <Info size={20} color={kawaii.primaryDark} strokeWidth={2.8} />
+            </View>
             <Text style={styles.backgroundPermissionText} numberOfLines={2}>
-              Pantalla bloqueada: activa ubicacion siempre.
+              Activa ubicación siempre para registrar paseos en segundo plano.
             </Text>
             <Pressable
               accessibilityLabel="Activar ubicacion en segundo plano"
@@ -1355,7 +1359,7 @@ export function RunTrackerScreen() {
             <View style={styles.dogPickerStatus}>
               <Text style={styles.dogPickerStatusText}>
                 {permissionSheetMode === "background"
-                  ? "Para seguir registrando el paseo con la pantalla bloqueada, elige ubicacion siempre y vuelve a TunkDog."
+                  ? "TunkDog usa tu ubicación durante un paseo activo para guardar la ruta, distancia, tiempo y velocidad, incluso si bloqueas la pantalla o cambias de app. Puedes detenerlo en cualquier momento tocando “Terminar paseo”."
                   : "El sistema ya no permite mostrar el aviso de ubicacion. Abre ajustes para activarla manualmente."}
               </Text>
               <View style={styles.permissionActionRow}>
@@ -1594,7 +1598,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   resetButton: {
-    width: 72,
+    width: 92,
     minHeight: 58,
     alignItems: "center",
     justifyContent: "center",
@@ -1609,10 +1613,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   backgroundPermissionRow: {
-    minHeight: 42,
+    minHeight: 30,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+    borderRadius: 18,
+    padding: 10,
+    backgroundColor: "rgba(241, 238, 238, 0.94)",
+  },
+  backgroundPermissionIcon: {
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
   },
   backgroundPermissionText: {
     flex: 1,
@@ -1623,13 +1636,13 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   backgroundPermissionButton: {
-    minHeight: 36,
+    minHeight: 25,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: kawaii.border,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
     backgroundColor: kawaii.cardAccent,
   },
   backgroundPermissionButtonText: {
