@@ -141,7 +141,7 @@ const MAP_ATTRIBUTION =
   "OpenFreeMap / OpenStreetMap contributors";
 const DEFAULT_DOG_IMAGE = require("@/assets/images/bg-home.webp");
 const START_MARKER_IMAGE = require("@/assets/images/inicio.webp");
-const DOG_MARKER_IMAGE = require("@/assets/images/dog-marker-badge.webp");
+const DOG_MARKER_IMAGE = require("@/assets/images/dog-marker.webp");
 const FINISH_MARKER_IMAGE = require("@/assets/images/termina.webp");
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
