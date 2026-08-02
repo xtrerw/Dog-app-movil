@@ -39,9 +39,11 @@ import { kawaii } from "@/src/theme/kawaii";
 const addCompanionLabel = "A\u00f1adir nuevo compa\u00f1ero";
 const checkingTitle = "Comprobando sesi\u00f3n";
 const checkingText = "Espera un momento antes de gestionar tus compa\u00f1eros.";
-const loginRequiredTitle = "Inicia sesi\u00f3n primero";
-const loginRequiredText = "Necesitas iniciar sesi\u00f3n para ver y a\u00f1adir compa\u00f1eros.";
-const loginButtonLabel = "Iniciar sesi\u00f3n";
+const authHeroTitle = "Empieza la aventura con tu perro";
+const authHeroText =
+  "\u00danete a TunkDog para crear perfiles, guardar paseos GPS y seguir la actividad mensual de tus compa\u00f1eros.";
+const loginButtonLabel = "Entrar / registrarse";
+const previewButtonLabel = "Explorar primero";
 const listSubtitle = "Tus compa\u00f1eros activos";
 const listRoutePath = "M2 16 C55 2 92 2 143 16 C195 30 231 30 283 16";
 const listWavePath =
@@ -49,6 +51,7 @@ const listWavePath =
 const listWaveStrokePath =
   "M0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40";
 const dogImage = require("@/assets/images/bg-home.webp");
+const dogAuthImage = require("@/assets/images/dog-bg.webp");
 const dogRegistroImage = require("@/assets/images/doglisticon.webp");
 const deleteActionWidth = 50;
 const deleteSwipeThreshold = 42;
@@ -492,21 +495,36 @@ export function DogListScreen() {
         contentContainerStyle={styles.authContainer}
       >
         <View style={styles.authCenter}>
-          <View style={styles.authIconBox}>
-            <LogIn size={34} color={kawaii.primaryDark} strokeWidth={2.8} />
+          <View style={styles.authHeroCard}>
+            <Image
+              source={dogAuthImage}
+              style={styles.authHeroImage}
+              contentFit="cover"
+            />
+            <View style={styles.authBadge}>
+              <Text style={styles.authBadgeText}>Comunidad canina</Text>
+            </View>
           </View>
           <Text style={styles.authTitle}>
-            {loadingUser ? checkingTitle : loginRequiredTitle}
+            {loadingUser ? checkingTitle : authHeroTitle}
           </Text>
           <Text style={styles.authText}>
-            {loadingUser ? checkingText : loginRequiredText}
+            {loadingUser ? checkingText : authHeroText}
           </Text>
           {!loadingUser ? (
-            <Link href="/account" asChild>
-              <Pressable style={styles.authButton}>
-                <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
-              </Pressable>
-            </Link>
+            <View style={styles.authActions}>
+              <Link href="/account" asChild>
+                <Pressable accessibilityRole="button" style={styles.authButton}>
+                  <LogIn size={18} color={kawaii.text} strokeWidth={2.8} />
+                  <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
+                </Pressable>
+              </Link>
+              <Link href="/" asChild>
+                <Pressable accessibilityRole="button" style={styles.authPreviewButton}>
+                  <Text style={styles.authPreviewText}>{previewButtonLabel} {"->"}</Text>
+                </Pressable>
+              </Link>
+            </View>
           ) : null}
         </View>
       </ScrollView>
@@ -719,47 +737,74 @@ export function DogListScreen() {
 const styles = StyleSheet.create({
   authContainer: {
     flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 18,
-    padding: 24,
+    paddingHorizontal: 20,
+    paddingTop: 24,
     paddingBottom: 34,
     backgroundColor: kawaii.background,
   },
   authCenter: {
     width: "100%",
     alignItems: "center",
-    gap: 14,
+    gap: 20,
   },
-  authIconBox: {
-    width: 92,
-    height: 92,
-    alignItems: "center",
-    justifyContent: "center",
+  authHeroCard: {
+    position: "relative",
+    width: "100%",
+    maxWidth: 336,
+    aspectRatio: 0.9,
+    overflow: "hidden",
     borderWidth: 1,
     borderColor: kawaii.border,
-    borderRadius: 24,
+    borderRadius: 30,
+    backgroundColor: kawaii.cardAccent,
+    boxShadow: kawaii.liftShadow,
+  },
+  authHeroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  authBadge: {
+    position: "absolute",
+    top: 16,
+    left: 16,
+    minHeight: 34,
+    justifyContent: "center",
+    borderRadius: 999,
+    paddingHorizontal: 16,
     backgroundColor: kawaii.surface,
     boxShadow: kawaii.softShadow,
   },
-  authTitle: {
+  authBadgeText: {
     color: kawaii.text,
     fontFamily: fonts.bold,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: 13,
+  },
+  authTitle: {
+    maxWidth: 330,
+    color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 28,
+    lineHeight: 34,
     textAlign: "center",
   },
   authText: {
-    maxWidth: 280,
-    color: kawaii.muted,
+    maxWidth: 310,
+    color: kawaii.text,
     fontFamily: fonts.bold,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     textAlign: "center",
   },
+  authActions: {
+    width: "100%",
+    maxWidth: 310,
+    alignItems: "center",
+    gap: 16,
+    paddingTop: 12,
+  },
   authButton: {
-    minHeight: 48,
-    minWidth: 158,
+    width: "100%",
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -772,7 +817,18 @@ const styles = StyleSheet.create({
   authButtonText: {
     color: kawaii.text,
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: 15,
+  },
+  authPreviewButton: {
+    minHeight: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  authPreviewText: {
+    color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 14,
   },
   container: {
     flexGrow: 1,
