@@ -296,6 +296,7 @@ export function RunTrackerScreen() {
   const foregroundLocationSubscriptionRef =
     useRef<Location.LocationSubscription | null>(null);
   const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
+  const autoFollowCameraRef = useRef(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isSavingWalk, setIsSavingWalk] = useState(false);
@@ -633,6 +634,8 @@ export function RunTrackerScreen() {
         startedAt,
       });
 
+      autoFollowCameraRef.current = true;
+
       // 如果用户以前已经允许后台定位，就自动启用；未允许时不打断开始 paseo。
       void startBackgroundWalkUpdatesIfAllowed();
 
@@ -870,7 +873,13 @@ export function RunTrackerScreen() {
   ];
 
   useEffect(() => {
-    if (!isRunning || routeCoordinates.length === 0) return;
+    if (
+      !isRunning ||
+      !autoFollowCameraRef.current ||
+      routeCoordinates.length === 0
+    ) {
+      return;
+    }
 
     const nextCamera = getCameraState(
       currentCoordinate,
@@ -884,6 +893,15 @@ export function RunTrackerScreen() {
     });
   }, [currentCoordinate, isRunning, routeCoordinates.length]);
 
+  const handleRegionIsChanging = useCallback(
+    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+      if (isRunning && event.nativeEvent.userInteraction) {
+        autoFollowCameraRef.current = false;
+      }
+    },
+    [isRunning],
+  );
+
   const handleRegionDidChange = useCallback(
     (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
       visibleCameraRef.current = {
@@ -895,6 +913,8 @@ export function RunTrackerScreen() {
   );
 
   const centerMap = () => {
+    autoFollowCameraRef.current = true;
+
     const nextCamera = getCameraState(
       currentCoordinate,
       visibleCameraRef.current.zoom,
@@ -937,6 +957,7 @@ export function RunTrackerScreen() {
         logo={false}
         scaleBar={false}
         tintColor={kawaii.primaryDark}
+        onRegionIsChanging={handleRegionIsChanging}
         onRegionDidChange={handleRegionDidChange}
       >
         <Camera
