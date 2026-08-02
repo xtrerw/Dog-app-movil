@@ -1160,9 +1160,10 @@ export function ProfileScreen() {
                     "line-join": "round",
                   }}
                   paint={{
-                    "line-color": kawaii.text,
-                    "line-opacity": 0.22,
+                    "line-color": "#FFF8E7",
+                    "line-opacity": 0.95,
                     "line-width": 9,
+                    "line-dasharray": [3.5, 1.8],
                   }}
                 />
                 <Layer
@@ -1173,9 +1174,10 @@ export function ProfileScreen() {
                     "line-join": "round",
                   }}
                   paint={{
-                    "line-color": kawaii.primaryDark,
+                    "line-color": "#F4B000",
                     "line-opacity": 0.96,
                     "line-width": 5,
+                    "line-dasharray": [3.5, 1.8],
                   }}
                 />
               </GeoJSONSource>

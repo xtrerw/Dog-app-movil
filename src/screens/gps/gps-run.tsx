@@ -963,6 +963,7 @@ export function RunTrackerScreen() {
                 lineColor: "#FFF8E7",
                 lineWidth: 8,
                 lineOpacity: 0.95,
+                lineDasharray: [3.5, 1.8],
                 lineCap: "round",
                 lineJoin: "round",
               }}
@@ -973,9 +974,10 @@ export function RunTrackerScreen() {
               id="walk-route-layer"
               type="line"
               style={{
-                lineColor: kawaii.primaryDark,
+                lineColor: "#F4B000",
                 lineWidth: 5,
                 lineOpacity: 0.95,
+                lineDasharray: [3.5, 1.8],
                 lineCap: "round",
                 lineJoin: "round",
               }}
