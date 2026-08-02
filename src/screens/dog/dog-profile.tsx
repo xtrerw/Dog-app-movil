@@ -89,9 +89,9 @@ type WalkResponseTodayDto = {
   walks: WalkTodayRouteDto[];
 };
 
-const MAP_CENTER: LngLat = [-3.72192, 40.42972];
-const DEFAULT_MAP_ZOOM = 11;
-const MIN_MAP_ZOOM = 5;
+const MAP_CENTER: LngLat = [0, 20];
+const DEFAULT_MAP_ZOOM = 1.2;
+const MIN_MAP_ZOOM = 1;
 const MAX_MAP_ZOOM = 19.5;
 const MAP_ATTRIBUTION =
   process.env.EXPO_PUBLIC_MAP_ATTRIBUTION?.trim() ||

@@ -50,6 +50,7 @@ import {
   formatTime,
   getNextRunPointState,
   MAP_CENTER,
+  MAP_WORLD_ZOOM,
   toRoutePoint,
   type RoutePoint,
 } from "@/src/lib/run-metrics";
@@ -91,7 +92,7 @@ const createRunState = (): RunState => ({
 });
 
 const DEFAULT_MAP_ZOOM = 16;
-const MIN_MAP_ZOOM = 11;
+const MIN_MAP_ZOOM = 1;
 const MAX_MAP_ZOOM = 19.5;
 
 const toLngLat = (point: Coordinate): LngLat => [
@@ -295,7 +296,9 @@ export function RunTrackerScreen() {
   // 前台实时 GPS 监听，负责让地图路线马上更新
   const foregroundLocationSubscriptionRef =
     useRef<Location.LocationSubscription | null>(null);
-  const visibleCameraRef = useRef<CameraState>(getCameraState(MAP_CENTER));
+  const visibleCameraRef = useRef<CameraState>(
+    getCameraState(MAP_CENTER, MAP_WORLD_ZOOM),
+  );
   const autoFollowCameraRef = useRef(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -635,7 +638,13 @@ export function RunTrackerScreen() {
       });
 
       autoFollowCameraRef.current = true;
-
+      const firstCamera = getCameraState(firstPoint, DEFAULT_MAP_ZOOM);
+      visibleCameraRef.current = firstCamera;
+      cameraRef.current?.easeTo({
+        ...firstCamera,
+        duration: 500,
+        easing: "ease",
+      });
       // 如果用户以前已经允许后台定位，就自动启用；未允许时不打断开始 paseo。
       void startBackgroundWalkUpdatesIfAllowed();
 
@@ -962,7 +971,7 @@ export function RunTrackerScreen() {
       >
         <Camera
           ref={cameraRef}
-          initialViewState={getCameraState(MAP_CENTER)}
+          initialViewState={getCameraState(MAP_CENTER, MAP_WORLD_ZOOM)}
           minZoom={MIN_MAP_ZOOM}
           maxZoom={MAX_MAP_ZOOM}
         />

@@ -25,9 +25,11 @@ export const toRoutePoint = (position: LocationObject): RoutePoint => {
 };
 
 export const MAP_CENTER = {
-  latitude: 40.42972,
-  longitude: -3.72192,
+  latitude: 20,
+  longitude: 0,
 };
+
+export const MAP_WORLD_ZOOM = 1.2;
 
 const EARTH_RADIUS_KM = 6371;
 const MIN_DISTANCE_KM = 0.003;
