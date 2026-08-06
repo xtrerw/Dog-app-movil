@@ -1,22 +1,22 @@
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useI18n } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
 export default function NotFoundRoute() {
+  const { t } = useI18n();
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-        <Text style={styles.eyebrow}>Error 404</Text>
-        <Text style={styles.title}>Página no encontrada</Text>
-        <Text style={styles.copy}>
-          La ruta que buscas se ha salido del recorrido. Vuelve al inicio para
-          seguir registrando carreras.
-        </Text>
+        <Text style={styles.eyebrow}>{t("notFound.eyebrow")}</Text>
+        <Text style={styles.title}>{t("notFound.title")}</Text>
+        <Text style={styles.copy}>{t("notFound.copy")}</Text>
         <Link href="/" asChild>
           <Pressable style={styles.button}>
-            <Text style={styles.buttonText}>Volver al inicio</Text>
+            <Text style={styles.buttonText}>{t("common.backHome")}</Text>
           </Pressable>
         </Link>
       </View>

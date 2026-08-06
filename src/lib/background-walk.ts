@@ -33,11 +33,27 @@ type PermissionResult = {
   message?: string;
 };
 
+type BackgroundWalkPermissionMessages = {
+  backgroundDenied: string;
+  backgroundUnavailable: string;
+  developmentBuildRequired: string;
+  foregroundDenied: string;
+};
+
 type StartStoredWalkParams = {
   dogId: string | null;
   firstPoint: RoutePoint;
   locationError: string;
   startedAt: number;
+};
+
+const defaultBackgroundWalkPermissionMessages: BackgroundWalkPermissionMessages = {
+  backgroundDenied:
+    "Allow always-on location to continue the walk with the screen locked.",
+  backgroundUnavailable: "This device does not support background location.",
+  developmentBuildRequired:
+    "Use a development build to record walks in the background.",
+  foregroundDenied: "Location permission denied.",
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -207,13 +223,15 @@ export const finishStoredWalkSession = async (endedAt: number) => {
   return finishedSession;
 };
 
-export const requestBackgroundWalkPermissions = async (): Promise<PermissionResult> => {
+export const requestBackgroundWalkPermissions = async (
+  messages = defaultBackgroundWalkPermissionMessages,
+): Promise<PermissionResult> => {
   const taskManagerAvailable = await TaskManager.isAvailableAsync();
 
   if (!taskManagerAvailable) {
     return {
       granted: false,
-      message: "Usa una development build para registrar paseos en segundo plano.",
+      message: messages.developmentBuildRequired,
     };
   }
 
@@ -222,7 +240,7 @@ export const requestBackgroundWalkPermissions = async (): Promise<PermissionResu
   if (!backgroundAvailable) {
     return {
       granted: false,
-      message: "Este dispositivo no permite ubicacion en segundo plano.",
+      message: messages.backgroundUnavailable,
     };
   }
 
@@ -231,7 +249,7 @@ export const requestBackgroundWalkPermissions = async (): Promise<PermissionResu
   if (!foreground.granted) {
     return {
       granted: false,
-      message: "Permiso de ubicacion denegado.",
+      message: messages.foregroundDenied,
     };
   }
 
@@ -240,7 +258,7 @@ export const requestBackgroundWalkPermissions = async (): Promise<PermissionResu
   if (!background.granted) {
     return {
       granted: false,
-      message: "Permite ubicacion siempre para continuar el paseo con la pantalla bloqueada.",
+      message: messages.backgroundDenied,
     };
   }
 
@@ -255,7 +273,9 @@ export const hasStartedBackgroundWalkUpdates = async () => {
   }
 };
 
-export const startBackgroundWalkUpdates = async () => {
+export const startBackgroundWalkUpdates = async (
+  notificationBody = "Recording your walk.",
+) => {
   const hasStarted = await hasStartedBackgroundWalkUpdates();
 
   if (hasStarted) {
@@ -271,7 +291,7 @@ export const startBackgroundWalkUpdates = async () => {
     showsBackgroundLocationIndicator: true,
     foregroundService: {
       notificationTitle: "TunkDog",
-      notificationBody: "Registrando tu paseo.",
+      notificationBody,
       notificationColor: "#F6C64A",
       killServiceOnDestroy: false,
     },

@@ -25,6 +25,7 @@ import {
 
 import { API_BASE_URL, api } from "@/src/lib/api";
 import { ANIME_MAP_STYLE } from "@/src/lib/anime-map-style";
+import { useI18n, type TranslationKey } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
@@ -89,6 +90,8 @@ type WalkResponseTodayDto = {
   walks: WalkTodayRouteDto[];
 };
 
+type TFunction = ReturnType<typeof useI18n>["t"];
+
 const MAP_CENTER: LngLat = [0, 20];
 const DEFAULT_MAP_ZOOM = 1.2;
 const MIN_MAP_ZOOM = 1;
@@ -106,11 +109,55 @@ const EMPTY_TODAY_ROUTE_MAP: TodayRouteMap = {
   walkCount: 0,
 };
 
-const rankLabels: Record<string, string> = {
-  BRONZE: "Bronce",
-  SILVER: "Plata",
-  GOLD: "Oro",
-  DIAMOND: "Diamante",
+const rankTranslationKeys: Record<string, TranslationKey> = {
+  BRONCE: "dogProfile.rankBronze",
+  BRONZE: "dogProfile.rankBronze",
+  DIAMANTE: "dogProfile.rankDiamond",
+  DIAMOND: "dogProfile.rankDiamond",
+  GOLD: "dogProfile.rankGold",
+  ORO: "dogProfile.rankGold",
+  PLATA: "dogProfile.rankSilver",
+  SILVER: "dogProfile.rankSilver",
+};
+
+const monthTranslationKeys: Record<string, TranslationKey> = {
+  "01": "dogProfile.monthJanuary",
+  "02": "dogProfile.monthFebruary",
+  "03": "dogProfile.monthMarch",
+  "04": "dogProfile.monthApril",
+  "05": "dogProfile.monthMay",
+  "06": "dogProfile.monthJune",
+  "07": "dogProfile.monthJuly",
+  "08": "dogProfile.monthAugust",
+  "09": "dogProfile.monthSeptember",
+  "1": "dogProfile.monthJanuary",
+  "10": "dogProfile.monthOctober",
+  "11": "dogProfile.monthNovember",
+  "12": "dogProfile.monthDecember",
+  ABRIL: "dogProfile.monthApril",
+  AGOSTO: "dogProfile.monthAugust",
+  APRIL: "dogProfile.monthApril",
+  AUGUST: "dogProfile.monthAugust",
+  DECEMBER: "dogProfile.monthDecember",
+  DICIEMBRE: "dogProfile.monthDecember",
+  ENERO: "dogProfile.monthJanuary",
+  FEBRERO: "dogProfile.monthFebruary",
+  FEBRUARY: "dogProfile.monthFebruary",
+  JANUARY: "dogProfile.monthJanuary",
+  JULIO: "dogProfile.monthJuly",
+  JULY: "dogProfile.monthJuly",
+  JUNIO: "dogProfile.monthJune",
+  JUNE: "dogProfile.monthJune",
+  MARCH: "dogProfile.monthMarch",
+  MARZO: "dogProfile.monthMarch",
+  MAY: "dogProfile.monthMay",
+  MAYO: "dogProfile.monthMay",
+  NOVEMBER: "dogProfile.monthNovember",
+  NOVIEMBRE: "dogProfile.monthNovember",
+  OCTOBER: "dogProfile.monthOctober",
+  OCTUBRE: "dogProfile.monthOctober",
+  SEPTEMBER: "dogProfile.monthSeptember",
+  SEPTIEMBRE: "dogProfile.monthSeptember",
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -123,6 +170,12 @@ const readText = (value: unknown) => {
 
   return typeof value === "string" ? value.trim() : "";
 };
+
+const toLookupToken = (value: unknown) =>
+  readText(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
 
 const readNumber = (value: unknown) => {
   const number = Number(value ?? 0);
@@ -375,10 +428,26 @@ const formatDistanceKm = (meters: unknown) =>
 const formatDurationHours = (seconds: unknown) =>
   formatDecimal(readNumber(seconds) / 3600);
 
-const formatRank = (value: unknown) => {
+const formatRank = (value: unknown, t: TFunction) => {
   const rank = readText(value);
+  const translationKey = rankTranslationKeys[toLookupToken(rank)];
 
-  return rankLabels[rank.toUpperCase()] ?? rank;
+  return translationKey ? t(translationKey) : rank;
+};
+
+const formatMonthName = (
+  monthName: unknown,
+  monthValue: unknown,
+  t: TFunction,
+) => {
+  const monthText = readText(monthName);
+  const monthMatch = readText(monthValue).match(/^\d{4}-(\d{1,2})/);
+  const monthNumber = monthMatch?.[1]?.padStart(2, "0");
+  const translationKey =
+    (monthNumber ? monthTranslationKeys[monthNumber] : undefined) ??
+    monthTranslationKeys[toLookupToken(monthText)];
+
+  return translationKey ? t(translationKey) : monthText;
 };
 
 const getMetricFillPercent = (value: number, maxValue: number) => {
@@ -389,7 +458,10 @@ const getMetricFillPercent = (value: number, maxValue: number) => {
   return Math.max(8, Math.min(100, Math.round((value / maxValue) * 100)));
 };
 
-const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
+const normalizeWalkMonth = (
+  payload: unknown,
+  t: TFunction,
+): WalkResponseMonthDto => {
   const value = readResultData(payload);
 
   if (!isRecord(value)) {
@@ -398,14 +470,16 @@ const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
       monthName: "",
       percent: 0,
       totalDistanceMeters: 0,
-      rank: "Bronce",
+      rank: t("dogProfile.rankBronze"),
       rankImg: "",
     };
   }
 
+  const month = readText(value.month);
+
   return {
-    month: readText(value.month),
-    monthName: readText(value.monthName ?? value.month_name),
+    month,
+    monthName: formatMonthName(value.monthName ?? value.month_name, month, t),
     percent: clampPercent(value.percent),
     totalDistanceMeters: Math.max(
       0,
@@ -418,7 +492,8 @@ const normalizeWalkMonth = (payload: unknown): WalkResponseMonthDto => {
           value.rank_name ??
           value.rankCode ??
           value.rank_code,
-      ) || "Bronce",
+        t,
+      ) || t("dogProfile.rankBronze"),
     rankImg: readText(
       value.rankImg ?? value.rank_img ?? value.rankImage ?? value.rank_image,
     ),
@@ -451,7 +526,10 @@ const normalizeWalkToday = (payload: unknown): WalkResponseTodayDto => {
   };
 };
 
-const buildTodayMetrics = (today: WalkResponseTodayDto): DogMetric[] => {
+const buildTodayMetrics = (
+  today: WalkResponseTodayDto,
+  t: TFunction,
+): DogMetric[] => {
   const distanceKm = today.totalDistanceMeters / 1000;
   const durationHours = today.totalDurationSeconds / 3600;
   const speedKmh =
@@ -463,23 +541,23 @@ const buildTodayMetrics = (today: WalkResponseTodayDto): DogMetric[] => {
 
   return [
     {
-      label: "Distancia hoy",
+      label: t("dogProfile.distanceToday"),
       value: formatDecimal(distanceKm),
-      unit: "km",
+      unit: t("run.km"),
       fillPercent: getMetricFillPercent(distanceKm, 10),
       color: kawaii.orange,
     },
     {
-      label: "Tiempo hoy",
+      label: t("dogProfile.timeToday"),
       value: formatDurationHours(today.totalDurationSeconds),
-      unit: "h",
+      unit: t("dogProfile.hoursUnit"),
       fillPercent: getMetricFillPercent(durationHours, 2),
       color: kawaii.primaryDark,
     },
     {
-      label: "Velocidad media",
+      label: t("dogProfile.averageSpeed"),
       value: formatDecimal(speedKmh),
-      unit: "km/h",
+      unit: t("run.kmh"),
       fillPercent: getMetricFillPercent(speedKmh, 12),
       color: kawaii.primary,
     },
@@ -491,23 +569,30 @@ const buildActivityCopy = (
   rank: string,
   monthName: string,
   monthlyDistanceKm: string,
+  t: TFunction,
 ) => {
-  const monthLabel = monthName ? `en ${monthName}` : "este mes";
+  if (monthName) {
+    return t("dogProfile.activityWithMonth", {
+      distance: monthlyDistanceKm,
+      month: monthName,
+      name: dogName,
+      rank,
+    });
+  }
 
-  return `${dogName} esta en rango ${rank} ${monthLabel} con ${monthlyDistanceKm} km acumulados.`;
+  return t("dogProfile.activityThisMonth", {
+    distance: monthlyDistanceKm,
+    name: dogName,
+    rank,
+  });
 };
 
 const formatAge = (
   age: unknown,
   ageMonths: unknown,
   estimatedBirthDate: unknown,
+  t: TFunction,
 ) => {
-  const ageText = readText(age);
-
-  if (ageText) {
-    return ageText;
-  }
-
   const birthDate = parseDateParts(estimatedBirthDate);
 
   if (birthDate) {
@@ -521,27 +606,33 @@ const formatAge = (
     }
 
     if (months >= 0 && months < 12) {
-      return `${months} ${months === 1 ? "mes" : "meses"}`;
+      return `${months} ${t(months === 1 ? "common.month" : "common.months")}`;
     }
 
     if (months >= 12) {
       const years = Math.floor(months / 12);
-      return `${years} ${years === 1 ? "a\u00f1o" : "a\u00f1os"}`;
+      return `${years} ${t(years === 1 ? "common.year" : "common.years")}`;
     }
   }
 
   const months = Number(ageMonths);
 
   if (!Number.isFinite(months) || months <= 0) {
-    return "Edad pendiente";
+    const ageText = readText(age);
+
+    if (ageText) {
+      return ageText;
+    }
+
+    return t("common.pendingAge");
   }
 
   if (months < 12) {
-    return `${months} ${months === 1 ? "mes" : "meses"}`;
+    return `${months} ${t(months === 1 ? "common.month" : "common.months")}`;
   }
 
   const years = Math.floor(months / 12);
-  return `${years} ${years === 1 ? "a\u00f1o" : "a\u00f1os"}`;
+  return `${years} ${t(years === 1 ? "common.year" : "common.years")}`;
 };
 
 const toAvatarUpload = (uri: string) => {
@@ -608,6 +699,7 @@ const normalizeDogProfile = (
   payload: unknown,
   todayPayload: unknown,
   monthPayload: unknown,
+  t: TFunction,
 ): DogProfile | null => {
   const value = readDogPayload(payload);
 
@@ -622,19 +714,20 @@ const normalizeDogProfile = (
     value.photoUrl ??
     value.avatarImage ??
     value.image;
-  const name = readText(value.dogName) || readText(value.name) || "Perro";
-  const breed = readText(value.breed) || "Sin raza";
-  const dogType = readText(value.dogType) || "Tipo pendiente";
+  const name = readText(value.dogName) || readText(value.name) || t("common.dog");
+  const breed = readText(value.breed) || t("common.noBreed");
+  const dogType = readText(value.dogType) || t("common.pendingType");
   const estimatedBirthDate =
     value.estimatedBirthDate ?? value.estimated_birth_date;
   const age = formatAge(
     value.age,
     value.ageMonths ?? value.age_months,
     estimatedBirthDate,
+    t,
   );
   const createdAt = value.createdAt ?? value.created_at;
   const walkToday = normalizeWalkToday(todayPayload);
-  const walkMonth = normalizeWalkMonth(monthPayload);
+  const walkMonth = normalizeWalkMonth(monthPayload, t);
   const monthlyDistanceKm = formatDistanceKm(walkMonth.totalDistanceMeters);
 
   return {
@@ -643,7 +736,7 @@ const normalizeDogProfile = (
     dogType,
     age,
     description: readText(value.description) || `${breed} - ${dogType} - ${age}`,
-    status: formatDateYmd(createdAt) || "Fecha pendiente",
+    status: formatDateYmd(createdAt) || t("common.pendingDate"),
     tag: readText(value.tag) || "NEW",
     image: toImageSource(image),
     monthlyRank: walkMonth.rank,
@@ -656,14 +749,16 @@ const normalizeDogProfile = (
       walkMonth.rank,
       walkMonth.monthName,
       monthlyDistanceKm,
+      t,
     ),
-    favoriteRoute: readText(value.favoriteRoute) || "Sin ruta favorita",
-    metrics: buildTodayMetrics(walkToday),
+    favoriteRoute: readText(value.favoriteRoute) || t("dogProfile.noFavoriteRoute"),
+    metrics: buildTodayMetrics(walkToday, t),
     todayRouteMap: buildTodayRouteMap(walkToday.walks),
   };
 };
 
 export function ProfileScreen() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const dogId = Array.isArray(id) ? id[0] : id;
   const [dog, setDog] = useState<DogProfile | null>(null);
@@ -679,7 +774,7 @@ export function ProfileScreen() {
     async (signal?: AbortSignal) => {
       if (!dogId) {
         setDog(null);
-        setLoadError("No encontramos este perro.");
+        setLoadError(t("dogProfile.notFound"));
         setLoadingDog(false);
         return;
       }
@@ -707,11 +802,12 @@ export function ProfileScreen() {
           dogRes.data,
           todayRes?.data,
           monthRes?.data,
+          t,
         );
 
         if (!nextDog) {
           setDog(null);
-          setLoadError("No encontramos este perro.");
+          setLoadError(t("dogProfile.notFound"));
           return;
         }
 
@@ -719,7 +815,7 @@ export function ProfileScreen() {
       } catch {
         if (!signal?.aborted) {
           setDog(null);
-          setLoadError("No hemos podido cargar este perro.");
+          setLoadError(t("dogProfile.loadError"));
         }
       } finally {
         if (!signal?.aborted) {
@@ -727,7 +823,7 @@ export function ProfileScreen() {
         }
       }
     },
-    [dogId],
+    [dogId, t],
   );
 
   const handleStartNameEdit = () => {
@@ -754,7 +850,7 @@ export function ProfileScreen() {
     }
 
     if (!nextName) {
-      setEditMessage("Escribe un nombre.");
+      setEditMessage(t("dogProfile.nameRequired"));
       return;
     }
 
@@ -775,6 +871,7 @@ export function ProfileScreen() {
                 currentDog.monthlyRank,
                 currentDog.monthName,
                 currentDog.monthlyDistanceKm,
+                t,
               ),
               name: nextName,
             }
@@ -783,7 +880,7 @@ export function ProfileScreen() {
       setEditingName(false);
       setNameDraft("");
     } catch {
-      setEditMessage("No hemos podido actualizar el nombre.");
+      setEditMessage(t("dogProfile.nameUpdateError"));
     } finally {
       setSavingName(false);
     }
@@ -798,8 +895,8 @@ export function ProfileScreen() {
 
     if (!permission.granted) {
       Alert.alert(
-        "Permiso necesario",
-        "Necesitamos acceso a tus fotos para cambiar la foto de tu perro.",
+        t("dogRegister.permissionTitle"),
+        t("dogProfile.photoPermissionBody"),
       );
       return;
     }
@@ -837,7 +934,7 @@ export function ProfileScreen() {
           : currentDog,
       );
     } catch {
-      setEditMessage("No hemos podido actualizar la foto.");
+      setEditMessage(t("dogProfile.photoUpdateError"));
     } finally {
       setSavingAvatar(false);
     }
@@ -859,16 +956,18 @@ export function ProfileScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.container}
       >
-        <Stack.Screen options={{ title: "Detalle" }} />
+        <Stack.Screen options={{ title: t("common.detail") }} />
         <View style={styles.statusCard}>
           {loadingDog ? <ActivityIndicator color={kawaii.primaryDark} /> : null}
           <Text style={styles.statusTitle}>
-            {loadingDog ? "Cargando perro" : loadError || "No encontramos este perro."}
+            {loadingDog ? t("dogProfile.loadingDog") : loadError || t("dogProfile.notFound")}
           </Text>
           {!loadingDog ? (
             <Link href="/profile" asChild>
               <Pressable accessibilityRole="button" style={styles.secondaryButton}>
-                <Text style={styles.secondaryButtonText}>Volver a Mi Perro</Text>
+                <Text style={styles.secondaryButtonText}>
+                  {t("dogProfile.backToMyDog")}
+                </Text>
               </Pressable>
             </Link>
           ) : null}
@@ -888,10 +987,13 @@ export function ProfileScreen() {
       }
     : { center: MAP_CENTER, zoom: DEFAULT_MAP_ZOOM };
   const todayRouteSummary = hasTodayRoutes
-    ? `${todayRouteMap.walkCount} ${
-        todayRouteMap.walkCount === 1 ? "paseo" : "paseos"
-      } en el mapa`
-    : "Sin ruta registrada hoy";
+    ? t(
+        todayRouteMap.walkCount === 1
+          ? "dogProfile.routeSummaryOne"
+          : "dogProfile.routeSummaryMany",
+        { count: todayRouteMap.walkCount },
+      )
+    : t("dogProfile.noRouteRegisteredToday");
 
   return (
     <ScrollView
@@ -904,7 +1006,7 @@ export function ProfileScreen() {
           headerRight: () => (
             <Link href="/help" asChild>
               <Pressable
-                accessibilityLabel="Ver ayuda"
+                accessibilityLabel={t("dogProfile.helpAccessibility")}
                 accessibilityRole="button"
                 hitSlop={10}
                 style={styles.headerHelpButton}
@@ -920,7 +1022,9 @@ export function ProfileScreen() {
 
         <View style={styles.heroHeader}>
           <View style={styles.heroCopy}>
-            <Text selectable style={styles.heroKicker}>Creado : {dog.status}</Text>
+            <Text selectable style={styles.heroKicker}>
+              {t("dogProfile.created", { date: dog.status })}
+            </Text>
             <View style={styles.heroNameRow}>
               {editingName ? (
                 <>
@@ -936,7 +1040,7 @@ export function ProfileScreen() {
                     value={nameDraft}
                   />
                   <Pressable
-                    accessibilityLabel="Guardar nombre"
+                    accessibilityLabel={t("dogProfile.saveNameAccessibility")}
                     accessibilityRole="button"
                     disabled={savingName}
                     hitSlop={4}
@@ -950,7 +1054,7 @@ export function ProfileScreen() {
                     )}
                   </Pressable>
                   <Pressable
-                    accessibilityLabel="Cancelar edicion"
+                    accessibilityLabel={t("dogProfile.cancelEditAccessibility")}
                     accessibilityRole="button"
                     disabled={savingName}
                     hitSlop={4}
@@ -966,7 +1070,7 @@ export function ProfileScreen() {
                     {dog.name}
                   </Text>
                   <Pressable
-                    accessibilityLabel="Editar nombre"
+                    accessibilityLabel={t("dogProfile.editNameAccessibility")}
                     accessibilityRole="button"
                     hitSlop={4}
                     onPress={handleStartNameEdit}
@@ -987,7 +1091,7 @@ export function ProfileScreen() {
               <Image source={dog.image} style={styles.heroImage} contentFit="cover" />
             </View>
             <Pressable
-              accessibilityLabel="Editar foto"
+              accessibilityLabel={t("dogProfile.editPhotoAccessibility")}
               accessibilityRole="button"
               disabled={savingAvatar}
               hitSlop={3}
@@ -1010,7 +1114,9 @@ export function ProfileScreen() {
             </Pressable>
           </Link>
           <View style={styles.heroBreedPill}>
-            <Text selectable style={styles.heroBreedLabel}>Raza</Text>
+            <Text selectable style={styles.heroBreedLabel}>
+              {t("dogProfile.breed")}
+            </Text>
             <Text selectable style={styles.heroBreedValue} numberOfLines={1}>
               {dog.breed}
             </Text>
@@ -1026,7 +1132,7 @@ export function ProfileScreen() {
 
       <View style={styles.statRow}>
         <View style={[styles.statCard, styles.statCardWarm]}>
-          <Text style={styles.statLabel}>Edad</Text>
+          <Text style={styles.statLabel}>{t("dogProfile.age")}</Text>
           <Text
             selectable
             adjustsFontSizeToFit
@@ -1039,7 +1145,7 @@ export function ProfileScreen() {
         </View>
 
         <View style={[styles.statCard, styles.statCardCool]}>
-          <Text style={styles.statLabel}>Tipo</Text>
+          <Text style={styles.statLabel}>{t("dogProfile.type")}</Text>
           <Text
             selectable
             adjustsFontSizeToFit
@@ -1057,7 +1163,9 @@ export function ProfileScreen() {
           <View style={styles.progressRankTitle}>
             {dog.monthlyRankImg ? (
               <Image
-                accessibilityLabel={`Rango ${dog.monthlyRank}`}
+                accessibilityLabel={t("dogProfile.rankAccessibility", {
+                  rank: dog.monthlyRank,
+                })}
                 source={dog.monthlyRankImg}
                 style={styles.progressRankImage}
                 contentFit="contain"
@@ -1108,7 +1216,9 @@ export function ProfileScreen() {
       <View style={styles.todayRouteCard}>
         <View style={styles.todayRouteHeader}>
           <View style={styles.todayRouteHeaderText}>
-            <Text style={styles.routeEyebrow}>Ruta de hoy</Text>
+            <Text style={styles.routeEyebrow}>
+              {t("dogProfile.todayRoute")}
+            </Text>
             <Text selectable style={styles.routeTitle} numberOfLines={2}>
               {todayRouteSummary}
             </Text>
@@ -1117,7 +1227,9 @@ export function ProfileScreen() {
           {hasTodayRoutes ? (
             <View style={styles.todayRouteBadge}>
               <Text style={styles.todayRouteBadgeText}>
-                {todayRouteMap.pointCount} pts
+                {t("dogProfile.pointsShort", {
+                  count: todayRouteMap.pointCount,
+                })}
               </Text>
             </View>
           ) : null}
@@ -1187,7 +1299,7 @@ export function ProfileScreen() {
           {!hasTodayRoutes ? (
             <View style={styles.todayRouteEmpty}>
               <Text style={styles.todayRouteEmptyText}>
-                Sin paseo con ruta hoy
+                {t("dogProfile.noWalkRouteToday")}
               </Text>
             </View>
           ) : null}

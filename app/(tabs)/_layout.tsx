@@ -2,10 +2,13 @@ import { Link, Tabs } from "expo-router";
 import { Cog, FlagTriangleRight, PawPrint, User } from "lucide-react-native";
 import { Pressable, StyleSheet } from "react-native";
 
+import { useI18n } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
 export default function TabLayout() {
+  const { t } = useI18n();
+
   return (
     <Tabs
       screenOptions={{
@@ -38,8 +41,8 @@ export default function TabLayout() {
         name="index"
         options={{
           headerShown: false,
-          title: "Paseo",
-          tabBarLabel: "Paseo",
+          title: t("tabs.walk"),
+          tabBarLabel: t("tabs.walk"),
           tabBarIcon: ({ color, size }) => (
             <FlagTriangleRight size={size} color={color} />
           ),
@@ -48,8 +51,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Mi Perro",
-          tabBarLabel: "Mi Perro",
+          title: t("tabs.myDog"),
+          tabBarLabel: t("tabs.myDog"),
           tabBarIcon: ({ color, size }) => (
             <PawPrint size={size} color={color} />
           ),
@@ -58,12 +61,12 @@ export default function TabLayout() {
       <Tabs.Screen
         name="account"
         options={{
-          title: "Mi Cuenta",
-          tabBarLabel: "Mi Cuenta",
+          title: t("tabs.account"),
+          tabBarLabel: t("tabs.account"),
           headerRight: () => (
             <Link href="/account-settings" asChild>
               <Pressable
-                accessibilityLabel="Ajustes"
+                accessibilityLabel={t("common.settings")}
                 accessibilityRole="button"
                 hitSlop={8}
                 style={styles.headerSettingsButton}
@@ -80,7 +83,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="login"
         options={{
-          title: "Login",
+          title: t("common.login"),
           href: null,
         }}
       />

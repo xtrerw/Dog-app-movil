@@ -1,6 +1,7 @@
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useI18n, type TranslationKey } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
@@ -128,8 +129,80 @@ const pages: Record<
   },
 };
 
+const translatedPageKeys: Partial<Record<
+  InfoPageKey,
+  {
+    eyebrow: TranslationKey;
+    title: TranslationKey;
+    intro: TranslationKey;
+    sections: { heading: TranslationKey; text: TranslationKey }[];
+    faqSections?: { heading: TranslationKey; text: TranslationKey }[];
+  }
+>> = {
+  privacy: {
+    eyebrow: "info.privacy.eyebrow",
+    title: "info.privacy.title",
+    intro: "info.privacy.intro",
+    sections: [
+      { heading: "info.privacy.data.heading", text: "info.privacy.data.text" },
+      { heading: "info.privacy.location.heading", text: "info.privacy.location.text" },
+      { heading: "info.privacy.photos.heading", text: "info.privacy.photos.text" },
+      { heading: "info.privacy.signin.heading", text: "info.privacy.signin.text" },
+      { heading: "info.privacy.usage.heading", text: "info.privacy.usage.text" },
+      { heading: "info.privacy.third.heading", text: "info.privacy.third.text" },
+      { heading: "info.privacy.share.heading", text: "info.privacy.share.text" },
+      { heading: "info.privacy.security.heading", text: "info.privacy.security.text" },
+      { heading: "info.privacy.control.heading", text: "info.privacy.control.text" },
+      { heading: "info.privacy.delete.heading", text: "info.privacy.delete.text" },
+      { heading: "info.privacy.minors.heading", text: "info.privacy.minors.text" },
+      { heading: "info.privacy.changes.heading", text: "info.privacy.changes.text" },
+    ],
+  },
+  terms: {
+    eyebrow: "info.terms.eyebrow",
+    title: "info.terms.title",
+    intro: "info.terms.intro",
+    sections: [
+      { heading: "info.terms.activity.heading", text: "info.terms.activity.text" },
+      { heading: "info.terms.gps.heading", text: "info.terms.gps.text" },
+      { heading: "info.terms.available.heading", text: "info.terms.available.text" },
+    ],
+  },
+  help: {
+    eyebrow: "info.help.eyebrow",
+    title: "info.help.title",
+    intro: "info.help.intro",
+    sections: [
+      { heading: "info.help.choose.heading", text: "info.help.choose.text" },
+      { heading: "info.help.gps.heading", text: "info.help.gps.text" },
+      { heading: "info.help.save.heading", text: "info.help.save.text" },
+    ],
+    faqSections: [
+      { heading: "info.help.noDog.heading", text: "info.help.noDog.text" },
+      { heading: "info.help.gpsWeird.heading", text: "info.help.gpsWeird.text" },
+      { heading: "info.help.notSaved.heading", text: "info.help.notSaved.text" },
+    ],
+  },
+};
+
 export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
-  const page = pages[pageKey];
+  const { t } = useI18n();
+  const translatedPage = translatedPageKeys[pageKey];
+  const page = translatedPage
+    ? {
+        eyebrow: t(translatedPage.eyebrow),
+        title: t(translatedPage.title),
+        intro: t(translatedPage.intro),
+        sections: translatedPage.sections.map((section) => ({
+          heading: t(section.heading),
+          text: t(section.text),
+        })),
+        faqSections: translatedPage.faqSections?.map((section) => ({
+          heading: t(section.heading),
+          text: t(section.text),
+        })),
+      }
+    : pages[pageKey];
 
   return (
     <ScrollView
@@ -152,7 +225,7 @@ export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
 
         {page.faqSections ? (
           <>
-            <Text style={styles.faqTitle}>FAQ</Text>
+            <Text style={styles.faqTitle}>{t("info.help.faq")}</Text>
             <View style={styles.sections}>
               {page.faqSections.map((section) => (
                 <View
@@ -169,7 +242,7 @@ export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
 
         <Link href="/" asChild>
           <Pressable style={styles.button}>
-            <Text style={styles.buttonText}>Volver al inicio</Text>
+            <Text style={styles.buttonText}>{t("common.backHome")}</Text>
           </Pressable>
         </Link>
       </View>

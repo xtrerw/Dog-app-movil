@@ -22,47 +22,16 @@ import {
 } from "lucide-react-native";
 
 import { useAuth } from "@/src/context/auth-context";
+import { useI18n } from "@/src/i18n";
 import { requestGoogleAuthData } from "@/src/lib/google-auth";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
-const readyCopy = "Tu cuenta está lista para el próximo paseo.";
-const signedOutCopy =
-  "Inicia sesión para guardar paseos, ver tus perros y personalizar la experiencia.";
-const signedInCopy = "Tu cuenta ya está lista para salir a pasear.";
-const emailLoginLabel = "Continuar con email";
-const googleLoginLabel = "Continuar con Google";
 const ICON_GOOGLE = require("@/assets/images/icons-google.webp");
-
-const quickActions = [
-  {
-    label: "Ayuda",
-    route: "/help",
-    Icon: CircleHelp,
-    backgroundColor: kawaii.cardAccent,
-  },
-  {
-    label: "Mi Perro",
-    route: "/profile",
-    Icon: PawPrint,
-    backgroundColor: kawaii.mint,
-  },
-  {
-    label: "Privacidad",
-    route: "/privacy",
-    Icon: ShieldCheck,
-    backgroundColor: kawaii.blue,
-  },
-  {
-    label: "Condiciones",
-    route: "/terms",
-    Icon: FileText,
-    backgroundColor: kawaii.pink,
-  },
-] as const;
 
 export function AccountKawaiiScreen() {
   const { user, loadingUser, signIn } = useAuth();
+  const { t } = useI18n();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [showReadyHint, setShowReadyHint] = useState(false);
@@ -70,6 +39,32 @@ export function AccountKawaiiScreen() {
   const readyHintOpacity = useRef(new Animated.Value(0)).current;
   const readyHintScale = useRef(new Animated.Value(0.92)).current;
   const isLoggedIn = Boolean(user);
+  const quickActions = [
+    {
+      label: t("common.help"),
+      route: "/help",
+      Icon: CircleHelp,
+      backgroundColor: kawaii.cardAccent,
+    },
+    {
+      label: t("tabs.myDog"),
+      route: "/profile",
+      Icon: PawPrint,
+      backgroundColor: kawaii.mint,
+    },
+    {
+      label: t("common.privacy"),
+      route: "/privacy",
+      Icon: ShieldCheck,
+      backgroundColor: kawaii.blue,
+    },
+    {
+      label: t("common.terms"),
+      route: "/terms",
+      Icon: FileText,
+      backgroundColor: kawaii.pink,
+    },
+  ] as const;
 
   useEffect(() => {
     if (loadingUser) {
@@ -141,7 +136,7 @@ export function AccountKawaiiScreen() {
     } catch (error) {
        alert("ERROR: " + error);
        console.log("ERROR de Google Auth: " + error);
-      setMessage("No hemos podido entrar con Google.");
+      setMessage(t("account.googleError"));
     } finally {
       setGoogleLoading(false);
     }
@@ -169,12 +164,16 @@ export function AccountKawaiiScreen() {
           </View>
 
           <View style={styles.profileCopy}>
-            <Text style={styles.eyebrow}>Mi Cuenta</Text>
+            <Text style={styles.eyebrow}>{t("account.eyebrow")}</Text>
             <Text style={styles.title}>
-              {isLoggedIn ? "Bienvenido " + (user?.name ?? "") : "Accede a tu cuenta"}
+              {isLoggedIn
+                ? t("account.welcome", { name: user?.name ?? "" })
+                : t("account.access")}
             </Text>
             <Text style={styles.description} numberOfLines={2}>
-              {isLoggedIn ? user?.email ?? signedInCopy : signedOutCopy}
+              {isLoggedIn
+                ? user?.email ?? t("account.signedInCopy")
+                : t("account.signedOutCopy")}
             </Text>
           </View>
         </View>
@@ -198,9 +197,9 @@ export function AccountKawaiiScreen() {
 
       <View style={styles.clubCard}>
         <View style={styles.clubCopy}>
-          <Text style={styles.clubTitle}>Club TunkDog</Text>
+          <Text style={styles.clubTitle}>{t("account.clubTitle")}</Text>
           <Text style={styles.clubText}>
-            Paseos, perfiles y ayuda reunidos para cuidar mejor a tu compañero.
+            {t("account.clubText")}
           </Text>
         </View>
         <Pressable
@@ -208,7 +207,7 @@ export function AccountKawaiiScreen() {
           style={styles.clubButton}
           onPress={() => router.push("/help")}
         >
-          <Text style={styles.clubButtonText}>Ver guía</Text>
+          <Text style={styles.clubButtonText}>{t("account.viewGuide")}</Text>
         </Pressable>
       </View>
 
@@ -237,7 +236,7 @@ export function AccountKawaiiScreen() {
           >
             <Mail size={20} color={kawaii.text} strokeWidth={2.8} />
             <Text style={styles.primaryButtonText}>
-              {loadingUser ? "Comprobando..." : emailLoginLabel}
+              {loadingUser ? t("common.checking") : t("account.emailLogin")}
             </Text>
           </Pressable>
 
@@ -251,7 +250,7 @@ export function AccountKawaiiScreen() {
           >
             <Image source={ICON_GOOGLE} style={styles.googleIcon} />
             <Text style={styles.googleButtonText}>
-              {googleLoading ? "Conectando..." : googleLoginLabel}
+              {googleLoading ? t("account.connecting") : t("account.googleLogin")}
             </Text>
           </Pressable>
 
@@ -273,7 +272,7 @@ export function AccountKawaiiScreen() {
         >
           <CircleCheckBig size={18} color={kawaii.green} strokeWidth={2.8} />
           <Text selectable style={styles.signedInHintText}>
-            {readyCopy}
+            {t("account.readyCopy")}
           </Text>
         </Animated.View>
       ) : null}

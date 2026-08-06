@@ -22,27 +22,17 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
+import { useI18n } from "@/src/i18n";
 import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
 const avatarImage = require("@/assets/images/bg-home.webp");
-const dogTypes = ["Peque\u00f1o", "Mediano", "Grande"];
 type AgeUnit = "MONTHS" | "YEARS";
-const ageUnitOptions: { label: string; value: AgeUnit }[] = [
-  { label: "Meses", value: "MONTHS" },
-  { label: "A\u00f1os", value: "YEARS" },
-];
-const loginRequiredTitle = "Inicia sesi\u00f3n primero";
-const loginRequiredText = "Necesitas iniciar sesi\u00f3n para a\u00f1adir un compa\u00f1ero.";
-const loginButtonLabel = "Iniciar sesi\u00f3n";
-const genderOptions = [
-  { label: "Macho", value: "Macho", Icon: Mars },
-  { label: "Hembra", value: "Hembra", Icon: Venus },
-];
 
 export function DogRegisterScreen() {
   const { user, loadingUser } = useAuth();
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [breed, setBreed] = useState("");
   const [ageValue, setAgeValue] = useState("");
@@ -55,6 +45,19 @@ export function DogRegisterScreen() {
   const [avatarReady, setAvatarReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const localizedDogTypes = [
+    { label: t("dogRegister.dogSmall"), value: "Pequeño" },
+    { label: t("dogRegister.dogMedium"), value: "Mediano" },
+    { label: t("dogRegister.dogLarge"), value: "Grande" },
+  ];
+  const localizedAgeUnitOptions: { label: string; value: AgeUnit }[] = [
+    { label: t("dogRegister.months"), value: "MONTHS" },
+    { label: t("dogRegister.years"), value: "YEARS" },
+  ];
+  const localizedGenderOptions = [
+    { label: t("dogRegister.male"), value: "Macho", Icon: Mars },
+    { label: t("dogRegister.female"), value: "Hembra", Icon: Venus },
+  ];
 
   const ageMonths = useMemo(() => {
     const numericAge = Number(ageValue);
@@ -90,10 +93,10 @@ export function DogRegisterScreen() {
 
     if (!permission.granted) {
       Alert.alert(
-        "Permiso necesario",
-        "Necesitamos acceso a tus fotos para elegir la foto de tu perro.",
+        t("dogRegister.permissionTitle"),
+        t("dogRegister.permissionBody"),
       );
-      setMessage("No se pudo abrir la galeria sin permiso.");
+      setMessage(t("dogRegister.galleryPermissionError"));
       return;
     }
 
@@ -130,8 +133,8 @@ export function DogRegisterScreen() {
     if (!canSubmit) {
       setMessage(
         ageMonths <= 0
-          ? "Introduce una edad valida."
-          : "Completa la foto, nombre, sexo, raza, tipo y edad.",
+          ? t("dogRegister.validAge")
+          : t("dogRegister.completeFields"),
       );
       return;
     }
@@ -169,7 +172,7 @@ export function DogRegisterScreen() {
       });
       router.replace("/profile");
     } catch {
-      setMessage("No hemos podido agregar tu nuevo compa\u00f1ero.");
+      setMessage(t("dogRegister.saveError"));
     } finally {
       setSaving(false);
     }
@@ -183,16 +186,16 @@ export function DogRegisterScreen() {
       >
         <View style={styles.authCard}>
           <Text style={styles.authTitle}>
-            {loadingUser ? "Comprobando sesi\u00f3n" : loginRequiredTitle}
+            {loadingUser ? t("dogRegister.checkingSession") : t("dogRegister.loginRequiredTitle")}
           </Text>
           <Text style={styles.authText}>
-            {loadingUser ? "Espera un momento antes de registrar un compa\u00f1ero." : loginRequiredText}
+            {loadingUser ? t("dogRegister.waitBeforeRegister") : t("dogRegister.loginRequiredText")}
           </Text>
           {!loadingUser ? (
             <Link href="/login" asChild>
               <Pressable style={styles.primaryButton}>
                 <LogIn size={20} color={kawaii.text} strokeWidth={2.8} />
-                <Text style={styles.primaryButtonText}>{loginButtonLabel}</Text>
+                <Text style={styles.primaryButtonText}>{t("dogRegister.loginButton")}</Text>
               </Pressable>
             </Link>
           ) : null}
@@ -209,7 +212,7 @@ export function DogRegisterScreen() {
     >
       <View style={styles.card}>
         <View style={styles.avatarSection}>
-          <Text style={styles.avatarLabel}>Foto del perro</Text>
+          <Text style={styles.avatarLabel}>{t("dogRegister.photo")}</Text>
           <Pressable
             accessibilityRole="button"
             style={[styles.avatarButton, avatarReady && styles.avatarButtonReady]}
@@ -227,10 +230,10 @@ export function DogRegisterScreen() {
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Nombre del perro</Text>
+            <Text style={styles.label}>{t("dogRegister.name")}</Text>
             <TextInput
               autoCapitalize="words"
-              placeholder="Introduce su nombre..."
+              placeholder={t("dogRegister.namePlaceholder")}
               placeholderTextColor="rgba(117, 105, 79, 0.7)"
               style={styles.input}
               value={name}
@@ -239,10 +242,10 @@ export function DogRegisterScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Raza</Text>
+            <Text style={styles.label}>{t("dogRegister.breed")}</Text>
             <TextInput
               autoCapitalize="words"
-              placeholder="Labrador, mestizo..."
+              placeholder={t("dogRegister.breedPlaceholder")}
               placeholderTextColor="rgba(117, 105, 79, 0.7)"
               style={styles.input}
               value={breed}
@@ -252,9 +255,9 @@ export function DogRegisterScreen() {
 
           <View style={styles.rowFields}>
             <View style={styles.fieldColumn}>
-              <Text style={styles.label}>Sexo</Text>
+              <Text style={styles.label}>{t("dogRegister.gender")}</Text>
               <View style={styles.segmentRow}>
-                {genderOptions.map(({ label, value, Icon }) => {
+                {localizedGenderOptions.map(({ label, value, Icon }) => {
                   const selected = gender === value;
 
                   return (
@@ -284,22 +287,22 @@ export function DogRegisterScreen() {
             </View>
 
             <View style={styles.fieldColumn}>
-              <Text style={styles.label}>Tipo</Text>
+              <Text style={styles.label}>{t("dogRegister.type")}</Text>
               <View style={styles.typeRow}>
-                {dogTypes.map((type) => {
-                  const selected = dogType === type;
+                {localizedDogTypes.map(({ label, value }) => {
+                  const selected = dogType === value;
 
                   return (
                     <Pressable
                       accessibilityRole="button"
-                      key={type}
+                      key={value}
                       style={[styles.typeButton, selected && styles.selectedType]}
-                      onPress={() => setDogType(type)}
+                      onPress={() => setDogType(value)}
                     >
                       <Text
                         style={[styles.typeText, selected && styles.selectedTypeText]}
                       >
-                        {type}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -309,7 +312,7 @@ export function DogRegisterScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Edad</Text>
+            <Text style={styles.label}>{t("dogRegister.age")}</Text>
             <View style={styles.ageRow}>
               <TextInput
                 keyboardType="number-pad"
@@ -320,7 +323,7 @@ export function DogRegisterScreen() {
                 onChangeText={handleAgeChange}
               />
               <View style={styles.ageUnitRow}>
-                {ageUnitOptions.map((option) => {
+                {localizedAgeUnitOptions.map((option) => {
                   const selected = ageUnit === option.value;
 
                   return (
@@ -352,7 +355,7 @@ export function DogRegisterScreen() {
 
         <View style={styles.progressBlock}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressTitle}>Progreso del registro</Text>
+            <Text style={styles.progressTitle}>{t("dogRegister.progress")}</Text>
             <Text style={styles.progressPercent}>{progress}%</Text>
           </View>
           <View style={styles.progressTrack}>
@@ -371,7 +374,7 @@ export function DogRegisterScreen() {
           onPress={handleSave}
         >
           <Text style={styles.primaryButtonText}>
-            {saving ? "Guardando..." : "Completar registro"}
+            {saving ? t("common.saving") : t("dogRegister.submit")}
           </Text>
           <CheckCircle2 size={22} color={kawaii.text} strokeWidth={2.8} />
         </Pressable>

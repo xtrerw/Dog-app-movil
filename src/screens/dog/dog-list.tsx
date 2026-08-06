@@ -32,19 +32,11 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { useAuth } from "@/src/context/auth-context";
 import { useWalkSession } from "@/src/context/walk-session-context";
+import { useI18n } from "@/src/i18n";
 import { API_BASE_URL, api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
-const addCompanionLabel = "A\u00f1adir nuevo compa\u00f1ero";
-const checkingTitle = "Comprobando sesi\u00f3n";
-const checkingText = "Espera un momento antes de gestionar tus compa\u00f1eros.";
-const authHeroTitle = "Empieza la aventura con tu perro";
-const authHeroText =
-  "\u00danete a TunkDog para crear perfiles, guardar paseos GPS y seguir la actividad mensual de tus compa\u00f1eros.";
-const loginButtonLabel = "Entrar / registrarse";
-const previewButtonLabel = "Explorar primero";
-const listSubtitle = "Tus compa\u00f1eros activos";
 const listRoutePath = "M2 16 C55 2 92 2 143 16 C195 30 231 30 283 16";
 const listWavePath =
   "M0 76 L0 40 C43 54 82 52 117 31 C141 16 165 8 195 8 C225 8 249 16 273 31 C308 52 347 54 390 40 L390 76 Z";
@@ -66,6 +58,7 @@ type DogListItem = {
   image: ImageSourcePropType;
   monthlyGoalPercent: number;
 };
+type TFunction = ReturnType<typeof useI18n>["t"];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -173,6 +166,7 @@ const formatAge = (
   age: unknown,
   ageMonths: unknown,
   estimatedBirthDate: unknown,
+  t: TFunction,
 ) => {
   const ageText = readText(age);
 
@@ -193,30 +187,34 @@ const formatAge = (
     }
 
     if (months >= 0 && months < 12) {
-      return `${months} ${months === 1 ? "mes" : "meses"}`;
+      return `${months} ${months === 1 ? t("common.month") : t("common.months")}`;
     }
 
     if (months >= 12) {
       const years = Math.floor(months / 12);
-      return `${years} ${years === 1 ? "año" : "años"}`;
+      return `${years} ${years === 1 ? t("common.year") : t("common.years")}`;
     }
   }
 
   const months = Number(ageMonths);
 
   if (!Number.isFinite(months) || months <= 0) {
-    return "Edad pendiente";
+    return t("common.pendingAge");
   }
 
   if (months < 12) {
-    return `${months} ${months === 1 ? "mes" : "meses"}`;
+    return `${months} ${months === 1 ? t("common.month") : t("common.months")}`;
   }
 
   const years = Math.floor(months / 12);
-  return `${years} ${years === 1 ? "año" : "años"}`;
+  return `${years} ${years === 1 ? t("common.year") : t("common.years")}`;
 };
 
-const normalizeDog = (value: unknown, index: number): DogListItem | null => {
+const normalizeDog = (
+  value: unknown,
+  index: number,
+  t: TFunction,
+): DogListItem | null => {
   if (!isRecord(value)) {
     return null;
   }
@@ -248,11 +246,16 @@ const normalizeDog = (value: unknown, index: number): DogListItem | null => {
 
   return {
     id,
-    name: readText(value.dogName) || readText(value.name) || "Perro",
-    breed: readText(value.breed) || "Sin raza",
-    dogType: readText(value.dogType) || readText(value.dog_type) || "Tipo pendiente",
-    age: formatAge(value.age, value.ageMonths ?? value.age_months, estimatedBirthDate),
-    status: formatDateYmd(createdAt) || "Fecha pendiente",
+    name: readText(value.dogName) || readText(value.name) || t("common.dog"),
+    breed: readText(value.breed) || t("common.noBreed"),
+    dogType: readText(value.dogType) || readText(value.dog_type) || t("common.pendingType"),
+    age: formatAge(
+      value.age,
+      value.ageMonths ?? value.age_months,
+      estimatedBirthDate,
+      t,
+    ),
+    status: formatDateYmd(createdAt) || t("common.pendingDate"),
     image: toImageSource(image),
     monthlyGoalPercent: Number.isFinite(monthlyGoalPercent)
       ? Math.max(0, Math.min(100, Math.round(monthlyGoalPercent)))
@@ -260,9 +263,9 @@ const normalizeDog = (value: unknown, index: number): DogListItem | null => {
   };
 };
 
-const normalizeDogsResponse = (payload: unknown) =>
+const normalizeDogsResponse = (payload: unknown, t: TFunction) =>
   readDogsArray(payload).reduce<DogListItem[]>((items, value, index) => {
-    const dog = normalizeDog(value, index);
+    const dog = normalizeDog(value, index, t);
 
     if (dog) {
       items.push(dog);
@@ -273,6 +276,7 @@ const normalizeDogsResponse = (payload: unknown) =>
 
 type SwipeDeleteRowProps = {
   children: ReactNode;
+  deleteAccessibilityLabel: string;
   dog: DogListItem;
   isDeleting: boolean;
   onDelete: (dog: DogListItem) => void;
@@ -280,6 +284,7 @@ type SwipeDeleteRowProps = {
 
 function SwipeDeleteRow({
   children,
+  deleteAccessibilityLabel,
   dog,
   isDeleting,
   onDelete,
@@ -361,7 +366,7 @@ function SwipeDeleteRow({
   return (
     <View style={styles.swipeRow}>
       <Pressable
-        accessibilityLabel={`Eliminar ${dog.name}`}
+        accessibilityLabel={deleteAccessibilityLabel}
         accessibilityRole="button"
         disabled={isDeleting}
         onPress={() => {
@@ -392,6 +397,7 @@ function SwipeDeleteRow({
   );
 }
 export function DogListScreen() {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const { user, loadingUser } = useAuth();
   const { activeDogId } = useWalkSession();
@@ -421,11 +427,11 @@ export function DogListScreen() {
           return;
         }
 
-        setDogs(normalizeDogsResponse(res.data));
+        setDogs(normalizeDogsResponse(res.data, t));
       } catch {
         if (!signal?.aborted) {
           setDogs([]);
-          setListError("No hemos podido cargar tus perros.");
+          setListError(t("dogList.loadError"));
         }
       } finally {
         if (!signal?.aborted) {
@@ -433,7 +439,7 @@ export function DogListScreen() {
         }
       }
     },
-    [user],
+    [t, user],
   );
 
   const handleDeleteDog = useCallback(
@@ -451,31 +457,31 @@ export function DogListScreen() {
           currentDogs.filter((currentDog) => currentDog.id !== dog.id),
         );
       } catch {
-        setListError("No hemos podido eliminar este perro.");
+        setListError(t("dogList.deleteError"));
       } finally {
         setDeletingDogId(null);
       }
     },
-    [deletingDogId],
+    [deletingDogId, t],
   );
 
   const confirmDeleteDog = useCallback(
     (dog: DogListItem) => {
       if (activeDogId === dog.id) {
-        setListError("Termina el paseo antes de eliminar este perro.");
+        setListError(t("dogList.deleteWhileWalking"));
         return;
       }
 
-      Alert.alert("Eliminar perro", `¿Eliminar a ${dog.name}?`, [
-        { style: "cancel", text: "Cancelar" },
+      Alert.alert(t("dogList.deleteTitle"), t("dogList.deletePrompt", { name: dog.name }), [
+        { style: "cancel", text: t("common.cancel") },
         {
           onPress: () => void handleDeleteDog(dog),
           style: "destructive",
-          text: "Eliminar",
+          text: t("common.delete"),
         },
       ]);
     },
-    [activeDogId, handleDeleteDog],
+    [activeDogId, handleDeleteDog, t],
   );
   useFocusEffect(
     useCallback(() => {
@@ -502,26 +508,26 @@ export function DogListScreen() {
               contentFit="cover"
             />
             <View style={styles.authBadge}>
-              <Text style={styles.authBadgeText}>Comunidad canina</Text>
+              <Text style={styles.authBadgeText}>{t("dogList.authBadge")}</Text>
             </View>
           </View>
           <Text style={styles.authTitle}>
-            {loadingUser ? checkingTitle : authHeroTitle}
+            {loadingUser ? t("dogList.checkingTitle") : t("dogList.authTitle")}
           </Text>
           <Text style={styles.authText}>
-            {loadingUser ? checkingText : authHeroText}
+            {loadingUser ? t("dogList.checkingText") : t("dogList.authText")}
           </Text>
           {!loadingUser ? (
             <View style={styles.authActions}>
               <Link href="/account" asChild>
                 <Pressable accessibilityRole="button" style={styles.authButton}>
                   <LogIn size={18} color={kawaii.text} strokeWidth={2.8} />
-                  <Text style={styles.authButtonText}>{loginButtonLabel}</Text>
+                  <Text style={styles.authButtonText}>{t("dogList.login")}</Text>
                 </Pressable>
               </Link>
               <Link href="/" asChild>
                 <Pressable accessibilityRole="button" style={styles.authPreviewButton}>
-                  <Text style={styles.authPreviewText}>{previewButtonLabel} {"->"}</Text>
+                  <Text style={styles.authPreviewText}>{t("dogList.preview")}</Text>
                 </Pressable>
               </Link>
             </View>
@@ -542,7 +548,7 @@ export function DogListScreen() {
             <View style={styles.addIcon}>
               <Plus size={28} color={kawaii.text} strokeWidth={2.8} />
             </View>
-            <Text style={styles.addButtonText}>{addCompanionLabel}</Text>
+            <Text style={styles.addButtonText}>{t("dogList.addCompanion")}</Text>
             <View style={styles.addArrow}>
               <ChevronRight size={22} color={kawaii.text} strokeWidth={2.8} />
             </View>
@@ -573,12 +579,12 @@ export function DogListScreen() {
         <View style={styles.sectionHeader}>
           <View style={styles.sectionCopy}>
             <View style={styles.titleRow}>
-              <Text style={styles.sectionTitle}>Lista de perros</Text>
+              <Text style={styles.sectionTitle}>{t("dogList.title")}</Text>
               <View style={styles.sectionCountPill}>
                 <Text style={styles.sectionCount}>{dogs.length}</Text>
               </View>
             </View>
-            <Text style={styles.sectionSubtitle}>{listSubtitle}</Text>
+            <Text style={styles.sectionSubtitle}>{t("dogList.subtitle")}</Text>
           </View>
         </View>
 
@@ -605,7 +611,7 @@ export function DogListScreen() {
           {loadingDogs ? (
             <View style={styles.statusCard}>
               <ActivityIndicator color={kawaii.primaryDark} />
-              <Text style={styles.statusTitle}>Cargando perros</Text>
+              <Text style={styles.statusTitle}>{t("dogList.loadingDogs")}</Text>
             </View>
           ) : null}
 
@@ -617,7 +623,7 @@ export function DogListScreen() {
                 style={styles.statusActionButton}
                 onPress={() => void loadDogs()}
               >
-                <Text style={styles.statusActionText}>Reintentar</Text>
+                <Text style={styles.statusActionText}>{t("common.retry")}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -631,13 +637,13 @@ export function DogListScreen() {
                   contentFit="contain"
                 />
               </View>
-              <Text style={styles.statusTitle}>No tienes perros registrados</Text>
+              <Text style={styles.statusTitle}>{t("dogList.emptyTitle")}</Text>
               <Text style={styles.statusText}>
-                Registra tu primer compa\u00f1ero para verlo en esta lista.
+                {t("dogList.emptyText")}
               </Text>
               <Link href="/dogs/register" asChild>
                 <Pressable accessibilityRole="button" style={styles.statusActionButton}>
-                  <Text style={styles.statusActionText}>Registrar perro</Text>
+                  <Text style={styles.statusActionText}>{t("dogList.registerDog")}</Text>
                 </Pressable>
               </Link>
             </View>
@@ -649,6 +655,9 @@ export function DogListScreen() {
 
                 return (
                   <SwipeDeleteRow
+                    deleteAccessibilityLabel={t("dogList.deleteAccessibility", {
+                      name: dog.name,
+                    })}
                     dog={dog}
                     isDeleting={deletingDogId === dog.id}
                     key={dog.id}
@@ -710,7 +719,7 @@ export function DogListScreen() {
                               ]}
                               numberOfLines={1}
                             >
-                              {isDogWalking ? "Paseando..." : "Descansando"}
+                              {isDogWalking ? t("dogList.walking") : t("dogList.resting")}
                             </Text>
                           </View>
                         </View>

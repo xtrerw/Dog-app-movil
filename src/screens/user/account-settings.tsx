@@ -2,6 +2,7 @@ import { Link, router } from "expo-router";
 import {
   CircleHelp,
   FileText,
+  Languages,
   LogOut,
   ShieldCheck,
   Trash2,
@@ -18,45 +19,59 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/src/context/auth-context";
+import { useI18n, type LanguagePreference } from "@/src/i18n";
+import { languageOptions } from "@/src/i18n/translations";
 import { api } from "@/src/lib/api";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
-const privacyTitle = "Pol\u00edtica de privacidad";
-const privacyCopy = "Datos, ubicaci\u00f3n y control de permisos.";
-const helpTitle = "Centro de ayuda";
-const helpCopy = "Gu\u00eda en 3 pasos para registrar paseos.";
-const signOutTitle = "Cerrar sesi\u00f3n";
-const deleteAccountTitle = "Eliminar cuenta";
-
-const settingsItems = [
-  {
-    href: "/help",
-    title: helpTitle,
-    description: helpCopy,
-    Icon: CircleHelp,
-    iconStyle: "settingIconGreen",
-  },
-  {
-    href: "/privacy",
-    title: privacyTitle,
-    description: privacyCopy,
-    Icon: ShieldCheck,
-    iconStyle: "settingIconBlue",
-  },
-  {
-    href: "/terms",
-    title: "Condiciones de uso",
-    description: "Reglas de uso responsable de TunkDog.",
-    Icon: FileText,
-    iconStyle: "settingIconOrange",
-  },
-] as const;
-
 export function AccountSettingsScreen() {
   const { user, signOut } = useAuth();
+  const {
+    getLanguageName,
+    getPreferenceName,
+    preference,
+    setLanguagePreference,
+    systemLanguage,
+    t,
+  } = useI18n();
   const [deletingAccount, setDeletingAccount] = useState(false);
   const isLoggedIn = Boolean(user);
+  const languageOptionLabels: Record<LanguagePreference, string> = {
+    en: "EN",
+    es: "ES",
+    system: t("settings.languageAutoShort"),
+    zh: "中",
+  };
+  const languageValue =
+    preference === "system"
+      ? t("settings.languageAutoValue", {
+          language: getLanguageName(systemLanguage),
+        })
+      : getPreferenceName(preference);
+  const settingsItems = [
+    {
+      href: "/help",
+      title: t("settings.helpTitle"),
+      description: t("settings.helpCopy"),
+      Icon: CircleHelp,
+      iconStyle: "settingIconGreen",
+    },
+    {
+      href: "/privacy",
+      title: t("settings.privacyTitle"),
+      description: t("settings.privacyCopy"),
+      Icon: ShieldCheck,
+      iconStyle: "settingIconBlue",
+    },
+    {
+      href: "/terms",
+      title: t("settings.termsTitle"),
+      description: t("settings.termsCopy"),
+      Icon: FileText,
+      iconStyle: "settingIconOrange",
+    },
+  ] as const;
 
   const handleSignOut = async () => {
     await signOut();
@@ -77,8 +92,8 @@ export function AccountSettingsScreen() {
     } catch {
       setDeletingAccount(false);
       Alert.alert(
-        "No hemos podido eliminar la cuenta",
-        "Intentalo de nuevo en unos minutos.",
+        t("settings.deleteErrorTitle"),
+        t("settings.deleteErrorBody"),
       );
     }
   };
@@ -89,14 +104,14 @@ export function AccountSettingsScreen() {
     }
 
     Alert.alert(
-      deleteAccountTitle,
-      "Se eliminara tu cuenta, tus perros, imagenes, paseos y rutas GPS. Esta accion no se puede deshacer.",
+      t("settings.deleteAccount"),
+      t("settings.deleteConfirmBody"),
       [
-        { style: "cancel", text: "Cancelar" },
+        { style: "cancel", text: t("common.cancel") },
         {
           onPress: () => void handleDeleteAccount(),
           style: "destructive",
-          text: "Eliminar",
+          text: t("common.delete"),
         },
       ],
     );
@@ -108,11 +123,66 @@ export function AccountSettingsScreen() {
       contentContainerStyle={styles.container}
     >
       <View style={styles.headerBlock}>
-        <Text style={styles.eyebrow}>Mi Cuenta</Text>
-        <Text style={styles.title}>Ajustes</Text>
+        <Text style={styles.eyebrow}>{t("settings.eyebrow")}</Text>
+        <Text style={styles.title}>{t("settings.title")}</Text>
         <Text style={styles.description}>
-          Ayuda, privacidad y acciones de la cuenta.
+          {t("settings.description")}
         </Text>
+      </View>
+
+      <View style={styles.languageCard}>
+        <View style={styles.languageHeader}>
+          <View style={styles.languageTitleRow}>
+            <View style={styles.languageIcon}>
+              <Languages size={20} color={kawaii.text} strokeWidth={2.6} />
+            </View>
+            <Text style={styles.settingTitle}>
+              {t("settings.languageTitle")}
+            </Text>
+          </View>
+          <View style={styles.languageValueBadge}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+              numberOfLines={1}
+              style={styles.languageValueText}
+            >
+              {languageValue}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.languageOptions}>
+          {languageOptions.map((option) => {
+            const selected = preference === option.value;
+
+            return (
+              <Pressable
+                accessibilityLabel={getPreferenceName(option.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                key={option.value}
+                style={[
+                  styles.languageOption,
+                  selected ? styles.languageOptionSelected : undefined,
+                ]}
+                onPress={() => void setLanguagePreference(option.value)}
+              >
+                <Text
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  numberOfLines={1}
+                  style={[
+                    styles.languageOptionText,
+                    selected ? styles.languageOptionTextSelected : undefined,
+                  ]}
+                >
+                  {languageOptionLabels[option.value]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       <View style={styles.settingsList}>
@@ -138,7 +208,7 @@ export function AccountSettingsScreen() {
               onPress={handleSignOut}
             >
               <LogOut size={20} color={kawaii.text} strokeWidth={2.8} />
-              <Text style={styles.signOutTitle}>{signOutTitle}</Text>
+              <Text style={styles.signOutTitle}>{t("settings.signOut")}</Text>
             </Pressable>
 
             <Pressable
@@ -158,7 +228,9 @@ export function AccountSettingsScreen() {
                 <Trash2 size={20} color={kawaii.white} strokeWidth={2.8} />
               )}
               <Text style={styles.deleteAccountTitle}>
-                {deletingAccount ? "Eliminando cuenta..." : deleteAccountTitle}
+                {deletingAccount
+                  ? t("settings.deletingAccount")
+                  : t("settings.deleteAccount")}
               </Text>
             </Pressable>
           </>
@@ -203,6 +275,81 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
+  },
+  languageCard: {
+    gap: 11,
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 20,
+    padding: 12,
+    backgroundColor: kawaii.surface,
+    boxShadow: kawaii.softShadow,
+  },
+  languageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  languageTitleRow: {
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+  languageIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 14,
+    backgroundColor: kawaii.pink,
+  },
+  languageValueBadge: {
+    maxWidth: "48%",
+    minHeight: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    backgroundColor: kawaii.backgroundWarm,
+  },
+  languageValueText: {
+    color: kawaii.primaryDark,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  languageOptions: {
+    flexDirection: "row",
+    gap: 7,
+  },
+  languageOption: {
+    minHeight: 36,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: kawaii.border,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    backgroundColor: kawaii.backgroundWarm,
+  },
+  languageOptionSelected: {
+    borderColor: kawaii.primaryDark,
+    backgroundColor: kawaii.primary,
+  },
+  languageOptionText: {
+    color: kawaii.text,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+  },
+  languageOptionTextSelected: {
+    color: kawaii.text,
   },
   settingItem: {
     width: "47%",

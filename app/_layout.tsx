@@ -6,8 +6,49 @@ import { useFonts } from "expo-font";
 //auth
 import { AuthProvider } from "@/src/context/auth-context";
 import { WalkSessionProvider } from "@/src/context/walk-session-context";
+import { I18nProvider, useI18n } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
+
+function RootStack() {
+  const { t } = useI18n();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: kawaii.header },
+        headerTitleStyle: {
+          color: kawaii.text,
+          fontFamily: fonts.bold,
+        },
+        contentStyle: { backgroundColor: kawaii.background },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="privacy" options={{ title: t("common.privacy") }} />
+      <Stack.Screen name="terms" options={{ title: t("common.terms") }} />
+      <Stack.Screen name="help" options={{ title: t("common.help") }} />
+      <Stack.Screen
+        name="account-settings"
+        options={{
+          title: t("common.settings"),
+          headerStyle: { backgroundColor: kawaii.background },
+          contentStyle: { backgroundColor: kawaii.background },
+        }}
+      />
+      <Stack.Screen
+        name="dogs/register"
+        options={{ title: t("dogList.registerDog") }}
+      />
+      <Stack.Screen name="dogs/[id]" options={{ title: t("common.detail") }} />
+      <Stack.Screen
+        name="+not-found"
+        options={{ title: t("common.notFound") }}
+      />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -19,39 +60,12 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <WalkSessionProvider>
-        <Stack
-          screenOptions={{
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: kawaii.header },
-            headerTitleStyle: {
-              color: kawaii.text,
-              fontFamily: fonts.bold,
-            },
-            contentStyle: { backgroundColor: kawaii.background },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="privacy" options={{ title: "Privacidad" }} />
-          <Stack.Screen name="terms" options={{ title: "Condiciones" }} />
-          <Stack.Screen name="help" options={{ title: "Ayuda" }} />
-          <Stack.Screen
-            name="account-settings"
-            options={{
-              title: "Ajustes",
-              headerStyle: { backgroundColor: kawaii.background },
-              contentStyle: { backgroundColor: kawaii.background },
-            }}
-          />
-          <Stack.Screen
-            name="dogs/register"
-            options={{ title: "Registrar perro" }}
-          />
-          <Stack.Screen name="dogs/[id]" options={{ title: "Detalle" }} />
-          <Stack.Screen name="+not-found" options={{ title: "No encontrada" }} />
-        </Stack>
-        <StatusBar style="auto" />
-      </WalkSessionProvider>
+      <I18nProvider>
+        <WalkSessionProvider>
+          <RootStack />
+          <StatusBar style="auto" />
+        </WalkSessionProvider>
+      </I18nProvider>
     </AuthProvider>
   );
 }

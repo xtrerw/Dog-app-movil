@@ -107,7 +107,7 @@ export const getNextRunPointState = (
       shouldAppend: false,
       distanceKm: previousDistanceKm,
       speedKmh: nextPoint.speedKmh,
-      locationError: "Senal GPS inestable. Punto descartado.",
+      locationError: "Unstable GPS signal. Point discarded.",
     };
   }
 

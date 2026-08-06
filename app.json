@@ -26,6 +26,7 @@
     },
     "plugins": [
       "@maplibre/maplibre-react-native",
+      "expo-localization",
       "expo-router",
       [
         "expo-image-picker",

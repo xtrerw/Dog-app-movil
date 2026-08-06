@@ -12,6 +12,7 @@ import {
 } from "react-native";
 //authentic
 import { useAuth } from "@/src/context/auth-context";
+import { useI18n } from "@/src/i18n";
 import { api } from "@/src/lib/api";
 //router
 import { router } from "expo-router";
@@ -25,6 +26,7 @@ const CODE_LENGTH = 4;
 
 export function LoginScreen() {
   const { signIn } = useAuth();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -70,7 +72,7 @@ export function LoginScreen() {
 
   const handleRequestCode = async () => {
     if (!normalizedEmail) {
-      showMessage("Escribe tu correo electrónico.");
+      showMessage(t("login.emailRequired"));
       return;
     }
 
@@ -82,7 +84,7 @@ export function LoginScreen() {
       setCodeSent(true);
       setCountdown(10);
     } catch {
-      showMessage("No hemos podido enviar el código. Inténtalo otra vez.");
+      showMessage(t("login.sendError"));
     } finally {
       setSendingCode(false);
     }
@@ -92,12 +94,12 @@ export function LoginScreen() {
     const cleanCode = code.trim();
 
     if (!normalizedEmail) {
-      showMessage("Escribe tu correo electrónico.");
+      showMessage(t("login.emailRequired"));
       return;
     }
 
     if (cleanCode.length !== CODE_LENGTH) {
-      showMessage("Introduce el código que has recibido.");
+      showMessage(t("login.codeRequired"));
       return;
     }
 
@@ -120,7 +122,7 @@ export function LoginScreen() {
       //router a perfil
       router.replace("/account");
     } catch {
-      showMessage("El código no es correcto o ha caducado.");
+      showMessage(t("login.invalidCode"));
     } finally {
       setVerifyingCode(false);
     }
@@ -151,15 +153,15 @@ export function LoginScreen() {
           <View style={styles.decorPill} />
           <View style={styles.decorCorner} />
 
-          <Text style={styles.eyebrow}>Zona privada</Text>
+          <Text style={styles.eyebrow}>{t("login.eyebrow")}</Text>
           <Text style={styles.title}>
-            {codeSent ? "Bienvenido" : "Iniciar sesión"}
+            {codeSent ? t("login.welcome") : t("login.title")}
           </Text>
 
           <View style={styles.form}>
             {!codeSent ? (
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Correo electrónico</Text>
+                <Text style={styles.label}>{t("login.email")}</Text>
                 <TextInput
                   autoCapitalize="none"
                   autoComplete="email"
@@ -176,9 +178,9 @@ export function LoginScreen() {
 
             {codeSent ? (
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Código de acceso</Text>
+                <Text style={styles.label}>{t("login.code")}</Text>
                 <Pressable
-                  accessibilityLabel="Codigo de acceso"
+                  accessibilityLabel={t("login.accessibilityCode")}
                   accessibilityRole="button"
                   style={styles.codeBoxes}
                   onPress={() => codeInputRef.current?.focus()}
@@ -235,11 +237,11 @@ export function LoginScreen() {
               <Text style={styles.primaryButtonText}>
                 {codeSent
                   ? verifyingCode
-                    ? "Comprobando..."
-                    : "Entrar"
+                    ? t("common.checking")
+                    : t("login.enter")
                   : sendingCode
-                    ? "Enviando..."
-                    : "Recibir código"}
+                    ? t("login.sending")
+                    : t("login.receiveCode")}
               </Text>
             </Pressable>
 
@@ -256,13 +258,13 @@ export function LoginScreen() {
                     ]}
                   >
                     {countdown > 0
-                      ? `Reenviar en ${countdown}s`
-                      : "Reenviar código"}
+                      ? t("login.resendIn", { seconds: countdown })
+                      : t("login.resendCode")}
                   </Text>
                 </Pressable>
 
                 <Pressable onPress={handleChangeEmail}>
-                  <Text style={styles.codeActionText}>Cambiar correo</Text>
+                  <Text style={styles.codeActionText}>{t("login.changeEmail")}</Text>
                 </Pressable>
               </View>
             ) : null}
