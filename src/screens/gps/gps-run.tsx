@@ -79,7 +79,11 @@ type CameraState = {
   center: LngLat;
   zoom: number;
 };
-type PermissionSheetMode = "foreground-settings" | "background" | null;
+type PermissionSheetMode =
+  | "foreground-settings"
+  | "location-services"
+  | "background"
+  | null;
 
 const createRunState = (): RunState => ({
   routePoints: [],
@@ -303,6 +307,7 @@ export function RunTrackerScreen() {
   const [isRunning, setIsRunning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isSavingWalk, setIsSavingWalk] = useState(false);
+  const [isCenteringMap, setIsCenteringMap] = useState(false);
   const [run, setRun] = useState(createRunState);
   const [availableDogs, setAvailableDogs] = useState<WalkDog[]>([]);
   const [selectedDog, setSelectedDog] = useState<WalkDog | null>(null);
@@ -482,8 +487,11 @@ export function RunTrackerScreen() {
     });
   };
 
-  const requestForegroundWalkPermission = async () => {
-    // Empezar paseo 只请求前台定位，这样用户不会被后台定位权限直接带去设置页。
+  const requestForegroundLocationPermission = async (
+    deniedMessage: string,
+    settingsMessage: string,
+    showSettingsSheet = true,
+  ) => {
     const foreground = await Location.requestForegroundPermissionsAsync();
 
     if (foreground.granted) {
@@ -493,16 +501,23 @@ export function RunTrackerScreen() {
     setRun((previous) => ({
       ...previous,
       locationError: foreground.canAskAgain
-        ? "Permiso de ubicacion denegado. Puedes intentarlo otra vez."
-        : "Activa ubicacion desde ajustes para empezar el paseo.",
+        ? deniedMessage
+        : settingsMessage,
     }));
 
-    if (!foreground.canAskAgain) {
+    if (!foreground.canAskAgain && showSettingsSheet) {
       setPermissionSheetMode("foreground-settings");
     }
 
     return false;
   };
+
+  const requestForegroundWalkPermission = async () =>
+    // Empezar paseo 只请求前台定位，这样用户不会被后台定位权限直接带去设置页。
+    requestForegroundLocationPermission(
+      "Permiso de ubicacion denegado. Puedes intentarlo otra vez.",
+      "Activa ubicacion desde ajustes para empezar el paseo.",
+    );
 
   const requestBackgroundWalkPermission = async () => {
     closePermissionSheet();
@@ -921,19 +936,79 @@ export function RunTrackerScreen() {
     [],
   );
 
-  const centerMap = () => {
+  const centerMap = async () => {
+    if (isCenteringMap) {
+      return;
+    }
+
+    setIsCenteringMap(true);
     autoFollowCameraRef.current = true;
 
-    const nextCamera = getCameraState(
-      currentCoordinate,
-      visibleCameraRef.current.zoom,
-    );
-    visibleCameraRef.current = nextCamera;
-    cameraRef.current?.easeTo({
-      ...nextCamera,
-      duration: 500,
-      easing: "ease",
-    });
+    try {
+      const hasForegroundPermission = await requestForegroundLocationPermission(
+        "Permiso de ubicacion denegado. Puedes intentarlo otra vez.",
+        "Activa ubicacion desde ajustes para centrar el mapa.",
+        false,
+      );
+
+      if (!hasForegroundPermission) {
+        return;
+      }
+
+      let servicesEnabled = await Location.hasServicesEnabledAsync();
+
+      if (!servicesEnabled && Platform.OS === "android") {
+        await Location.enableNetworkProviderAsync().catch(() => undefined);
+        servicesEnabled = await Location.hasServicesEnabledAsync();
+      }
+
+      if (!servicesEnabled) {
+        setRun((previous) => ({
+          ...previous,
+          locationError: "Activa los servicios de ubicacion del telefono.",
+        }));
+        setPermissionSheetMode("location-services");
+        return;
+      }
+
+      if (Platform.OS === "android") {
+        await Location.enableNetworkProviderAsync().catch(() => undefined);
+      }
+
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.BestForNavigation,
+      });
+      const point = toRoutePoint(location);
+      const nextZoom = clampMapZoom(
+        Math.max(visibleCameraRef.current.zoom, DEFAULT_MAP_ZOOM),
+      );
+      const nextCamera = getCameraState(point, nextZoom);
+
+      visibleCameraRef.current = nextCamera;
+      cameraRef.current?.easeTo({
+        ...nextCamera,
+        duration: 500,
+        easing: "ease",
+      });
+
+      setRun((previous) => ({
+        ...previous,
+        locationError:
+          point.accuracy > 80
+            ? `Precision baja (${Math.round(point.accuracy)} m).`
+            : "",
+      }));
+    } catch (error) {
+      setRun((previous) => ({
+        ...previous,
+        locationError:
+          error instanceof Error
+            ? error.message
+            : "No se ha podido leer la ubicacion.",
+      }));
+    } finally {
+      setIsCenteringMap(false);
+    }
   };
 
   const goToAccount = () => {
@@ -953,6 +1028,54 @@ export function RunTrackerScreen() {
       zoom: nextZoom,
     };
     cameraRef.current?.zoomTo(nextZoom, { duration: 250, easing: "ease" });
+  };
+
+  const openLocationServicesSettings = async () => {
+    closePermissionSheet();
+
+    if (Platform.OS === "android") {
+      try {
+        await Location.enableNetworkProviderAsync();
+        await centerMap();
+        return;
+      } catch {
+        // 如果系统没有显示或用户拒绝 Android 定位服务弹窗，就退回到 App 设置页。
+      }
+    }
+
+    openLocationSettings();
+  };
+
+  const permissionSheetTitle =
+    permissionSheetMode === "background"
+      ? "Continuar con pantalla bloqueada"
+      : permissionSheetMode === "location-services"
+        ? "Activar GPS"
+        : "Permitir ubicacion";
+  const permissionSheetMessage =
+    permissionSheetMode === "background"
+      ? "TunkDog usa tu ubicación durante un paseo activo para guardar la ruta, distancia, tiempo y velocidad, incluso si bloqueas la pantalla o cambias de app. Puedes detenerlo en cualquier momento tocando “Terminar paseo”."
+      : permissionSheetMode === "location-services"
+        ? "Activa los servicios de ubicacion del telefono para centrar el mapa en tu posicion actual."
+        : "El sistema ya no permite mostrar el aviso de ubicacion. Abre ajustes para activarla manualmente.";
+  const permissionPrimaryLabel =
+    permissionSheetMode === "background"
+      ? "Abrir permisos"
+      : permissionSheetMode === "location-services"
+        ? "Activar GPS"
+        : "Abrir ajustes";
+  const handlePermissionPrimaryPress = () => {
+    if (permissionSheetMode === "background") {
+      void requestBackgroundWalkPermission();
+      return;
+    }
+
+    if (permissionSheetMode === "location-services") {
+      void openLocationServicesSettings();
+      return;
+    }
+
+    openLocationSettings();
   };
 
   return (
@@ -1109,16 +1232,27 @@ export function RunTrackerScreen() {
       </View>
 
       <Pressable
+        accessibilityLabel="Centrar mapa en mi ubicacion"
         accessibilityRole="button"
-        style={[styles.gpsButton, { bottom: insets.bottom + 396 }]}
-        onPress={centerMap}
+        accessibilityState={{ disabled: isCenteringMap }}
+        disabled={isCenteringMap}
+        style={[
+          styles.gpsButton,
+          isCenteringMap ? styles.buttonDisabled : undefined,
+          { bottom: insets.bottom + 396 },
+        ]}
+        onPress={() => void centerMap()}
       >
-        <MapPin
-          size={26}
-          color={kawaii.text}
-          fill={kawaii.cardAccent}
-          strokeWidth={2.8}
-        />
+        {isCenteringMap ? (
+          <ActivityIndicator color={kawaii.primaryDark} />
+        ) : (
+          <MapPin
+            size={26}
+            color={kawaii.text}
+            fill={kawaii.cardAccent}
+            strokeWidth={2.8}
+          />
+        )}
       </Pressable>
 
       <View style={[styles.zoomControls, { bottom: insets.bottom + 276 }]}>
@@ -1340,11 +1474,7 @@ export function RunTrackerScreen() {
           />
           <View style={[styles.dogPickerPanel, { paddingBottom: insets.bottom + 18 }]}>
             <View style={styles.dogPickerHeader}>
-              <Text style={styles.dogPickerTitle}>
-                {permissionSheetMode === "background"
-                  ? "Continuar con pantalla bloqueada"
-                  : "Permitir ubicacion"}
-              </Text>
+              <Text style={styles.dogPickerTitle}>{permissionSheetTitle}</Text>
               <Pressable
                 accessibilityLabel="Cerrar aviso"
                 accessibilityRole="button"
@@ -1358,25 +1488,15 @@ export function RunTrackerScreen() {
 
             <View style={styles.dogPickerStatus}>
               <Text style={styles.dogPickerStatusText}>
-                {permissionSheetMode === "background"
-                  ? "TunkDog usa tu ubicación durante un paseo activo para guardar la ruta, distancia, tiempo y velocidad, incluso si bloqueas la pantalla o cambias de app. Puedes detenerlo en cualquier momento tocando “Terminar paseo”."
-                  : "El sistema ya no permite mostrar el aviso de ubicacion. Abre ajustes para activarla manualmente."}
+                {permissionSheetMessage}
               </Text>
               <View style={styles.permissionActionRow}>
                 <Pressable
                   accessibilityRole="button"
                   style={styles.dogPickerRetryButton}
-                  onPress={
-                    permissionSheetMode === "background"
-                      ? () => void requestBackgroundWalkPermission()
-                      : openLocationSettings
-                  }
+                  onPress={handlePermissionPrimaryPress}
                 >
-                  <Text style={styles.dogPickerRetryText}>
-                    {permissionSheetMode === "background"
-                      ? "Abrir permisos"
-                      : "Abrir ajustes"}
-                  </Text>
+                  <Text style={styles.dogPickerRetryText}>{permissionPrimaryLabel}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
