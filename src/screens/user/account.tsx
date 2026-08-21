@@ -133,9 +133,7 @@ export function AccountKawaiiScreen() {
       }
 
       await signIn(authData);
-    } catch (error) {
-       alert("ERROR: " + error);
-       console.log("ERROR de Google Auth: " + error);
+    } catch {
       setMessage(t("account.googleError"));
     } finally {
       setGoogleLoading(false);

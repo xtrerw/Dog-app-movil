@@ -1,13 +1,21 @@
 import { Link, Tabs } from "expo-router";
 import { Cog, FlagTriangleRight, PawPrint, User } from "lucide-react-native";
 import { Pressable, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useI18n } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
 import { kawaii } from "@/src/theme/kawaii";
 
+const TAB_BAR_HEIGHT = 72;
+const TAB_BAR_PADDING_BOTTOM = 6;
+
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const tabBarPaddingBottom = Math.max(insets.bottom, TAB_BAR_PADDING_BOTTOM);
+  const tabBarHeight =
+    TAB_BAR_HEIGHT - TAB_BAR_PADDING_BOTTOM + tabBarPaddingBottom;
 
   return (
     <Tabs
@@ -25,9 +33,9 @@ export default function TabLayout() {
         tabBarStyle: {
           borderTopColor: kawaii.border,
           borderTopWidth: 1,
-          height: 72,
+          height: tabBarHeight,
           paddingTop: 7,
-          paddingBottom: 6,
+          paddingBottom: tabBarPaddingBottom,
           backgroundColor: kawaii.surface,
           boxShadow: "0 -8px 24px rgba(139, 104, 38, 0.12)",
         },

@@ -99,6 +99,9 @@ const createRunState = (): RunState => ({
 const DEFAULT_MAP_ZOOM = 16;
 const MIN_MAP_ZOOM = 1;
 const MAX_MAP_ZOOM = 19.5;
+const BOTTOM_PANEL_GAP = 16;
+const MAP_CONTROLS_PANEL_CLEARANCE = 260;
+const CENTER_BUTTON_CONTROLS_CLEARANCE = 120;
 
 const toLngLat = (point: Coordinate): LngLat => [
   point.longitude,
@@ -351,6 +354,11 @@ export function RunTrackerScreen() {
   const [backgroundTrackingEnabled, setBackgroundTrackingEnabled] =
     useState(false);
   const [dogPickerError, setDogPickerError] = useState("");
+  const bottomPanelOffset = insets.bottom + BOTTOM_PANEL_GAP;
+  const mapControlsBottomOffset =
+    bottomPanelOffset + MAP_CONTROLS_PANEL_CLEARANCE;
+  const centerButtonBottomOffset =
+    mapControlsBottomOffset + CENTER_BUTTON_CONTROLS_CLEARANCE;
 
   const startBackgroundWalkUpdatesIfAllowed = useCallback(async () => {
     // Only use background tracking when permission is already granted.
@@ -1234,7 +1242,7 @@ export function RunTrackerScreen() {
         </View>
       ) : null}
 
-      <View style={[styles.dogDock, { bottom: insets.bottom + 276 }]}>
+      <View style={[styles.dogDock, { bottom: mapControlsBottomOffset }]}>
         {selectedDog ? (
           <Pressable
             accessibilityLabel={t("run.changeDog")}
@@ -1275,7 +1283,7 @@ export function RunTrackerScreen() {
         style={[
           styles.gpsButton,
           isCenteringMap ? styles.buttonDisabled : undefined,
-          { bottom: insets.bottom + 396 },
+          { bottom: centerButtonBottomOffset },
         ]}
         onPress={() => void centerMap()}
       >
@@ -1291,7 +1299,7 @@ export function RunTrackerScreen() {
         )}
       </Pressable>
 
-      <View style={[styles.zoomControls, { bottom: insets.bottom + 276 }]}>
+      <View style={[styles.zoomControls, { bottom: mapControlsBottomOffset }]}>
         <Pressable
           accessibilityLabel={t("run.zoomIn")}
           accessibilityRole="button"
@@ -1311,7 +1319,7 @@ export function RunTrackerScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.bottomPanel, { bottom: insets.bottom + 16 }]}>
+      <View style={[styles.bottomPanel, { bottom: bottomPanelOffset }]}>
         <View style={styles.statsRow}>
           {stats.map((stat) => (
             <View style={styles.statBlock} key={stat.label}>
