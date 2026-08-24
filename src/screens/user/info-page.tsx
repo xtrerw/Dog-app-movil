@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useI18n, type TranslationKey } from "@/src/i18n";
 import { fonts } from "@/src/theme/fonts";
@@ -186,7 +187,9 @@ const translatedPageKeys: Partial<Record<
 };
 
 export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
+  const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const bottomPadding = Math.max(72, insets.bottom + 52);
   const translatedPage = translatedPageKeys[pageKey];
   const page = translatedPage
     ? {
@@ -207,7 +210,10 @@ export function InfoPageScreen({ pageKey }: { pageKey: InfoPageKey }) {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: bottomPadding },
+      ]}
     >
       <View style={styles.pageCard}>
         <Text style={styles.eyebrow}>{page.eyebrow}</Text>
@@ -254,7 +260,6 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: 16,
-    paddingBottom: 36,
     backgroundColor: kawaii.background,
   },
   pageCard: {

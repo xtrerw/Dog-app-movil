@@ -2,7 +2,7 @@
   "expo": {
     "name": "TunkDog",
     "slug": "tunkdog",
-    "version": "2.0.6",
+    "version": "2.0.7",
     "orientation": "portrait",
     "icon": "./assets/images/dogicon.png",
     "scheme": "tunkdog",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.tunkbook.dogapp",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#ffc107",
         "foregroundImage": "./assets/images/dogicon.png"
@@ -39,7 +39,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "TunkDog necesita tu ubicacion para registrar la ruta del paseo.",
+          "locationWhenInUsePermission": "TunkDog necesita tu ubicación durante un paseo activo para guardar ruta, distancia, tiempo y velocidad.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }

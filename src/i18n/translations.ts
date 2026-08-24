@@ -172,6 +172,8 @@ export const translations = {
     "run.backgroundUnavailable":
       "Este dispositivo no permite ubicación en segundo plano.",
     "run.backgroundNotificationBody": "Registrando tu paseo.",
+    "run.permissionConsentDeclined":
+      "Para usar esta función, acepta primero el aviso de uso de ubicación.",
     "run.needDog": "Añade un perro antes de empezar el paseo.",
     "run.enableLocationServices": "Activa los servicios de ubicación del teléfono.",
     "run.lowAccuracy": "Precisión baja ({meters} m).",
@@ -209,15 +211,22 @@ export const translations = {
     "run.registerFirstDog": "Primero registra un perro para empezar un paseo.",
     "run.registerDog": "Registrar perro",
     "run.permissionBackgroundTitle": "Continuar con pantalla bloqueada",
+    "run.permissionForegroundWalkTitle": "Uso de ubicación durante el paseo",
+    "run.permissionForegroundCenterTitle": "Ubicación para centrar el mapa",
     "run.permissionGpsTitle": "Activar GPS",
     "run.permissionLocationTitle": "Permitir ubicación",
     "run.permissionBackgroundBody":
-      "TunkDog usa tu ubicación durante un paseo activo para guardar la ruta, distancia, tiempo y velocidad, incluso si bloqueas la pantalla o cambias de app. Puedes detenerlo en cualquier momento tocando \"Terminar paseo\".",
+      "TunkDog recopila y usa datos de ubicación durante un paseo activo para guardar la ruta, distancia, tiempo y velocidad. Si permites ubicación en segundo plano, también puede seguir registrando cuando bloqueas la pantalla, cambias de app o TunkDog no está visible. Puedes detenerlo en cualquier momento tocando \"Terminar paseo\".",
+    "run.permissionForegroundWalkBody":
+      "TunkDog recopila y usa datos de ubicación mientras un paseo está activo para mostrar y guardar tu ruta, distancia, tiempo y velocidad. Si más tarde activas ubicación en segundo plano, el registro puede continuar con la pantalla bloqueada hasta que toques \"Terminar paseo\".",
+    "run.permissionForegroundCenterBody":
+      "TunkDog accede a tu ubicación una vez para centrar el mapa en tu posición actual. Esta acción no guarda una ruta de paseo.",
     "run.permissionGpsBody":
       "Activa los servicios de ubicación del teléfono para centrar el mapa en tu posición actual.",
     "run.permissionLocationBody":
       "El sistema ya no permite mostrar el aviso de ubicación. Abre ajustes para activarla manualmente.",
     "run.openPermissions": "Abrir permisos",
+    "run.agreeContinue": "Aceptar y continuar",
     "run.activateGps": "Activar GPS",
     "run.openSettings": "Abrir ajustes",
     "run.closeDogPicker": "Cerrar selector de perros",
@@ -514,6 +523,8 @@ export const translations = {
     "run.backgroundUnavailable":
       "This device does not support background location.",
     "run.backgroundNotificationBody": "Recording your walk.",
+    "run.permissionConsentDeclined":
+      "To use this feature, accept the location-use notice first.",
     "run.needDog": "Add a dog before starting the walk.",
     "run.enableLocationServices": "Enable the phone's location services.",
     "run.lowAccuracy": "Low accuracy ({meters} m).",
@@ -551,15 +562,22 @@ export const translations = {
     "run.registerFirstDog": "Register a dog first to start a walk.",
     "run.registerDog": "Register dog",
     "run.permissionBackgroundTitle": "Continue with screen locked",
+    "run.permissionForegroundWalkTitle": "Location use during the walk",
+    "run.permissionForegroundCenterTitle": "Location for centering the map",
     "run.permissionGpsTitle": "Enable GPS",
     "run.permissionLocationTitle": "Allow location",
     "run.permissionBackgroundBody":
-      "TunkDog uses your location during an active walk to save route, distance, time, and speed, even if you lock the screen or switch apps. You can stop it anytime by tapping \"Finish walk\".",
+      "TunkDog collects and uses location data during an active walk to record route, distance, time, and speed. If you allow background location, tracking can continue while the screen is locked, you switch apps, or TunkDog is not visible. You can stop it anytime by tapping \"Finish walk\".",
+    "run.permissionForegroundWalkBody":
+      "TunkDog collects and uses location data while a walk is active to show and save your route, distance, time, and speed. If you later enable background location, recording can continue with the screen locked until you tap \"Finish walk\".",
+    "run.permissionForegroundCenterBody":
+      "TunkDog accesses your location once to center the map on your current position. This action does not save a walk route.",
     "run.permissionGpsBody":
       "Enable the phone's location services to center the map on your current position.",
     "run.permissionLocationBody":
       "The system can no longer show the location prompt. Open settings to enable it manually.",
     "run.openPermissions": "Open permissions",
+    "run.agreeContinue": "Agree and continue",
     "run.activateGps": "Enable GPS",
     "run.openSettings": "Open settings",
     "run.closeDogPicker": "Close dog selector",
@@ -848,6 +866,7 @@ export const translations = {
     "run.backgroundDevBuild": "请使用 development build，才能在后台记录遛狗。",
     "run.backgroundUnavailable": "这台设备不支持后台定位。",
     "run.backgroundNotificationBody": "正在记录你的遛狗路线。",
+    "run.permissionConsentDeclined": "如需使用此功能，请先同意定位使用说明。",
     "run.needDog": "开始遛狗前请先添加一只狗狗。",
     "run.enableLocationServices": "请开启手机定位服务。",
     "run.lowAccuracy": "定位精度较低（{meters} 米）。",
@@ -884,13 +903,20 @@ export const translations = {
     "run.registerFirstDog": "请先登记一只狗狗，再开始遛狗。",
     "run.registerDog": "登记狗狗",
     "run.permissionBackgroundTitle": "锁屏时继续记录",
+    "run.permissionForegroundWalkTitle": "遛狗期间使用定位",
+    "run.permissionForegroundCenterTitle": "使用定位来居中地图",
     "run.permissionGpsTitle": "开启 GPS",
     "run.permissionLocationTitle": "允许定位",
     "run.permissionBackgroundBody":
-      "TunkDog 会在遛狗进行中使用你的位置来保存路线、距离、时间和速度，即使你锁屏或切换 App。你可以随时点击“结束遛狗”停止。",
+      "TunkDog 会在遛狗进行中收集并使用定位数据，用来记录路线、距离、时间和速度。如果你允许后台定位，锁屏、切换 App 或 TunkDog 不在前台显示时也可以继续记录。你可以随时点击“结束遛狗”停止。",
+    "run.permissionForegroundWalkBody":
+      "TunkDog 会在遛狗进行中收集并使用定位数据，用来显示并保存你的路线、距离、时间和速度。如果你之后开启后台定位，锁屏时也可以继续记录，直到你点击“结束遛狗”。",
+    "run.permissionForegroundCenterBody":
+      "TunkDog 会读取一次你的当前位置，用来把地图居中到你所在的位置。这个操作不会保存遛狗路线。",
     "run.permissionGpsBody": "请开启手机定位服务，地图才能定位到当前位置。",
     "run.permissionLocationBody": "系统已经不能再次显示定位弹窗。请打开设置手动开启。",
     "run.openPermissions": "打开权限",
+    "run.agreeContinue": "同意并继续",
     "run.activateGps": "开启 GPS",
     "run.openSettings": "打开设置",
     "run.closeDogPicker": "关闭狗狗选择器",

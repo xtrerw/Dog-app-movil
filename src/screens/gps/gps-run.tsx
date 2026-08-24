@@ -82,10 +82,13 @@ type CameraState = {
   zoom: number;
 };
 type PermissionSheetMode =
+  | "foreground-start"
+  | "foreground-center"
   | "foreground-settings"
   | "location-services"
   | "background"
   | null;
+type PermissionConsentMode = "foreground-start" | "foreground-center";
 
 const createRunState = (): RunState => ({
   routePoints: [],
@@ -334,6 +337,8 @@ export function RunTrackerScreen() {
   // Foreground GPS subscription keeps the visible route current.
   const foregroundLocationSubscriptionRef =
     useRef<Location.LocationSubscription | null>(null);
+  const permissionConsentResolverRef =
+    useRef<((consented: boolean) => void) | null>(null);
   const visibleCameraRef = useRef<CameraState>(
     getCameraState(MAP_CENTER, MAP_WORLD_ZOOM),
   );
@@ -511,8 +516,29 @@ export function RunTrackerScreen() {
     foregroundLocationSubscriptionRef.current = null;
   };
 
-  const closePermissionSheet = () => {
+  const resolvePermissionConsent = (consented: boolean) => {
+    const resolver = permissionConsentResolverRef.current;
+    permissionConsentResolverRef.current = null;
     setPermissionSheetMode(null);
+
+    if (resolver) {
+      resolver(consented);
+    }
+  };
+
+  const closePermissionSheet = () => {
+    resolvePermissionConsent(false);
+  };
+
+  const requestLocationDisclosureConsent = (
+    mode: PermissionConsentMode,
+  ) => {
+    permissionConsentResolverRef.current?.(false);
+
+    return new Promise<boolean>((resolve) => {
+      permissionConsentResolverRef.current = resolve;
+      setPermissionSheetMode(mode);
+    });
   };
 
   const openLocationSettings = () => {
@@ -529,8 +555,38 @@ export function RunTrackerScreen() {
   const requestForegroundLocationPermission = async (
     deniedMessage: string,
     settingsMessage: string,
+    disclosureMode: PermissionConsentMode,
     showSettingsSheet = true,
   ) => {
+    const currentForeground = await Location.getForegroundPermissionsAsync();
+
+    if (currentForeground.granted) {
+      return true;
+    }
+
+    if (!currentForeground.canAskAgain) {
+      setRun((previous) => ({
+        ...previous,
+        locationError: settingsMessage,
+      }));
+
+      if (showSettingsSheet) {
+        setPermissionSheetMode("foreground-settings");
+      }
+
+      return false;
+    }
+
+    const consented = await requestLocationDisclosureConsent(disclosureMode);
+
+    if (!consented) {
+      setRun((previous) => ({
+        ...previous,
+        locationError: t("run.permissionConsentDeclined"),
+      }));
+      return false;
+    }
+
     const foreground = await Location.requestForegroundPermissionsAsync();
 
     if (foreground.granted) {
@@ -555,6 +611,7 @@ export function RunTrackerScreen() {
     requestForegroundLocationPermission(
       t("run.permissionDenied"),
       t("run.permissionStartSettings"),
+      "foreground-start",
     );
 
   const requestBackgroundWalkPermission = async () => {
@@ -992,6 +1049,7 @@ export function RunTrackerScreen() {
       const hasForegroundPermission = await requestForegroundLocationPermission(
         t("run.permissionDenied"),
         t("run.permissionCenterSettings"),
+        "foreground-center",
         false,
       );
 
@@ -1093,22 +1151,40 @@ export function RunTrackerScreen() {
   const permissionSheetTitle =
     permissionSheetMode === "background"
       ? t("run.permissionBackgroundTitle")
-      : permissionSheetMode === "location-services"
-        ? t("run.permissionGpsTitle")
-        : t("run.permissionLocationTitle");
+      : permissionSheetMode === "foreground-start"
+        ? t("run.permissionForegroundWalkTitle")
+        : permissionSheetMode === "foreground-center"
+          ? t("run.permissionForegroundCenterTitle")
+          : permissionSheetMode === "location-services"
+            ? t("run.permissionGpsTitle")
+            : t("run.permissionLocationTitle");
   const permissionSheetMessage =
     permissionSheetMode === "background"
       ? t("run.permissionBackgroundBody")
-      : permissionSheetMode === "location-services"
-        ? t("run.permissionGpsBody")
-        : t("run.permissionLocationBody");
+      : permissionSheetMode === "foreground-start"
+        ? t("run.permissionForegroundWalkBody")
+        : permissionSheetMode === "foreground-center"
+          ? t("run.permissionForegroundCenterBody")
+          : permissionSheetMode === "location-services"
+            ? t("run.permissionGpsBody")
+            : t("run.permissionLocationBody");
   const permissionPrimaryLabel =
-    permissionSheetMode === "background"
-      ? t("run.openPermissions")
+    permissionSheetMode === "background" ||
+    permissionSheetMode === "foreground-start" ||
+    permissionSheetMode === "foreground-center"
+      ? t("run.agreeContinue")
       : permissionSheetMode === "location-services"
         ? t("run.activateGps")
         : t("run.openSettings");
   const handlePermissionPrimaryPress = () => {
+    if (
+      permissionSheetMode === "foreground-start" ||
+      permissionSheetMode === "foreground-center"
+    ) {
+      resolvePermissionConsent(true);
+      return;
+    }
+
     if (permissionSheetMode === "background") {
       void requestBackgroundWalkPermission();
       return;
